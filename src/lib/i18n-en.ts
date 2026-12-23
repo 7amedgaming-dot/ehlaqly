@@ -4930,4 +4930,7 @@ export const EN: Record<string, string> = {
   'فيه رقم برّه الحدود المسموحة.': 'A number is outside the allowed limits.',
   'حد التنبيه لازم يكون أقل من حد التجميد.': 'The warning limit must be below the freeze limit.',
   'اكتب سبب الاستثناء من 3 لـ 180 حرف.': 'Write a reason of 3 to 180 characters.',
+  'الزبون بيشوف صورة المحل قبل ما يحجز. ابدأ بصورة واحدة واضحة.': 'Customers see the shop photo before they book. Start with one clear photo.',
+  'من غير صورة': 'No photo',
+  '{n} محل مش ظاهر للزباين، وصلاحيتك مش بتوضّح صوره، فمش محسوب هنا.': '{n} shops are hidden from customers and your role cannot see their photos, so they are not counted here.',
 };
