@@ -320,7 +320,8 @@
     "20261223142351_activity_days.sql": "8de57e1a8225b950da90ec58f13892c78496ad50",
     "20261223150226_otp_usage_daily.sql": "fec9dd081c012a4750a5c1822783132e7a2a656c",
     "20261223153842_shop_leads.sql": "77c14f1af37d47a984cbd0d935180ca6503fba0e",
-    "20261223160523_english_city_names.sql": "9da102421047aa16ad045a411c1b1c9444d6f2e1"
+    "20261223160523_english_city_names.sql": "9da102421047aa16ad045a411c1b1c9444d6f2e1",
+    "20261223172310_search_services_once_per_shop.sql": "8f38f204a7613f7f0797a87731c828cc51d4b629"
   },
-  "migration_count": 317
+  "migration_count": 318
 }
