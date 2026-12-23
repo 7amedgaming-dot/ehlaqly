@@ -3830,7 +3830,7 @@ describe('scheduled clean-up (20261208000100_housekeeping.sql)', () => {
     await db.query(`insert into notifications (user_id, kind, title, body, created_at) values
       ($1, 'info', 'old', 'old', now() - interval '91 days'), ($1, 'info', 'new', 'new', now() - interval '89 days')`, [C1]);
     const r = (await one<{ r: { otp_codes: number; wa_checks: number; notifications: number; transfer_pictures: number; cron_log: number } }>(`select housekeeping() as r`))!.r;
-    expect(r).toEqual({ otp_codes: 1, wa_checks: 1, notifications: 1, transfer_pictures: 0, cron_log: 0 });
+    expect(r).toEqual({ otp_codes: 1, wa_checks: 1, notifications: 1, transfer_pictures: 0, cron_log: 0, activity_days: 0 });
     expect((await one<{ n: number }>(`select count(*)::int as n from otp_codes`))!.n).toBe(1);
     expect((await one<{ n: number }>(`select count(*)::int as n from wa_checks`))!.n).toBe(1);
     expect((await one<{ n: number }>(`select count(*)::int as n from notifications where title in ('old', 'new')`))!.n).toBe(1);
@@ -13657,5 +13657,115 @@ describe('welcome for a new shop owner: notification and WhatsApp queue (welcome
       expect(await one(`select has_table_privilege('${role}', 'shop_welcome_messages', 'select') as t, has_function_privilege('${role}', 'claim_shop_welcomes()', 'execute') as c,
         has_function_privilege('${role}', 'finish_shop_welcome(uuid)', 'execute') as f`)).toEqual({ t: false, c: false, f: false });
     }
+  });
+});
+
+describe('days of use and the activity report (20261223142351_activity_days.sql, Booking Rules V4 3.3 and 3.4)', () => {
+  const id = (n: number) => `00000000-0000-0000-0000-0000ac7d000${n}`;
+  const [OLD, NEW, QUIET, BARBER] = [id(1), id(2), id(3), id(4)];
+  type Active = { day: number; week: number; month: number } | null;
+  type Report = { since: string | null; customers: Active; barbers: Active; quiet_customers: number | null;
+    shops: { live: number; open: number; bookable: number; quiet_7: number | null; quiet_14: number | null };
+    retention: { day: number; of: number; back: number }[]; journey: Record<string, number>; rebook: { of: number; back: number } };
+  const report = async (from = 0, to = 0) => { await as(ADMIN); return (await one<{ r: Report }>(`select admin_activity(${CAIRO_TODAY} - $1::int, ${CAIRO_TODAY} - $2::int) as r`, [from, to]))!.r; };
+  const used = (who: string, ago: number) => db.query(`insert into activity_days values ($1, ${CAIRO_TODAY} - $2::int) on conflict do nothing`, [who, ago]);
+  const days = async (who: string) => (await one<{ n: number }>('select count(*)::int as n from activity_days where user_id = $1', [who]))!.n;
+  const refused = async (sql: string) => { await db.exec('savepoint s'); const m = await fails(sql); await db.exec('rollback to s'); return m; };
+
+  beforeEach(async () => {
+    await as(null); await db.exec('begin'); await db.exec('delete from activity_days');
+    for (const [who, role, joined] of [[OLD, 'customer', 40], [NEW, 'customer', 8], [QUIET, 'customer', 40], [BARBER, 'barber', 40]] as const) {
+      await db.query('insert into auth.users(id) values ($1)', [who]);
+      await db.query('insert into profiles(id) values ($1) on conflict do nothing', [who]);
+      await db.query(`update profiles set role = $2, created_at = now() - make_interval(days => $3) where id = $1`, [who, role, joined]);
+    }
+  });
+  afterEach(async () => { await db.exec('rollback'); await as(null); });
+
+  it('one row a day for the caller only, and it goes with the account', async () => {
+    await as(NEW); await db.query('select activity_ping()'); await db.query('select activity_ping()');
+    expect(await days(NEW)).toBe(1);
+    expect((await one<{ n: number }>('select count(*)::int as n from activity_days'))!.n).toBe(1);
+    await as(null); expect(await refused('select activity_ping()')).toMatch(/تسجل دخول/);
+    await as(NEW); await db.query('select delete_my_account()');
+    expect(await days(NEW)).toBe(0);
+    await as(NEW); expect(await refused('select activity_ping()')).toMatch(/اتمسح/);
+  });
+
+  it('without records the numbers are unknown, not zero', async () => {
+    const r = await report();
+    expect(r).toMatchObject({ since: null, customers: null, barbers: null, quiet_customers: null, shops: { quiet_7: null, quiet_14: null } });
+    expect(r.retention.map((x) => x.of)).toEqual([0, 0, 0]);
+    await used(NEW, 3);
+    const three = await report();
+    expect(three).toMatchObject({ customers: { day: 0, week: 1, month: 1 }, quiet_customers: null, shops: { quiet_7: null } });
+    expect((await report(9, 4)).customers).toBeNull();
+  });
+
+  it('counts the last day, 7 and 30 days up to the end of the period, by account type', async () => {
+    await used(OLD, 0); await used(OLD, 6); await used(NEW, 6); await used(QUIET, 7); await used(QUIET, 29); await used(BARBER, 30); await used(BARBER, 1);
+    const r = await report();
+    expect(r.customers).toEqual({ day: 1, week: 2, month: 3 });
+    expect(r.barbers).toEqual({ day: 0, week: 1, month: 1 });
+    expect((await report(6, 6)).customers).toEqual({ day: 2, week: 3, month: 3 });
+    await db.query(`update profiles set phone = '+201599990901' where id = $1`, [OLD]);
+    expect((await report()).customers).toEqual({ day: 0, week: 1, month: 2 });
+  });
+
+  it('quiet customers and shops need enough recorded days, and a worker counts for his shop', async () => {
+    await used(BARBER, 31); await used(OLD, 29);
+    const before = await report();
+    expect(before.quiet_customers).toBeGreaterThanOrEqual(1);
+    await used(QUIET, 2);
+    expect((await report()).quiet_customers).toBe(before.quiet_customers! - 1);
+    await db.query(`update shops set created_at = now() - interval '60 days', is_open = true where id = $1`, [shop]);
+    const quiet = (await report()).shops;
+    expect(quiet.quiet_14).toBeLessThanOrEqual(quiet.quiet_7!);
+    expect(quiet.open).toBeLessThanOrEqual(quiet.live);
+    await db.query('update chairs set profile_id = $1 where id = $2', [BARBER, chair0]);
+    await used(BARBER, 10);
+    expect((await report()).shops).toMatchObject({ quiet_7: quiet.quiet_7, quiet_14: quiet.quiet_14! - 1 });
+    await used(BARBER, 0);
+    expect((await report()).shops).toMatchObject({ quiet_7: quiet.quiet_7! - 1, quiet_14: quiet.quiet_14! - 1 });
+  });
+
+  it('retention counts only customers whose day has passed inside the records', async () => {
+    await used(BARBER, 20); await used(NEW, 7);
+    const get = async () => Object.fromEntries((await report(9, 5)).retention.map((x) => [x.day, [x.of, x.back]]));
+    const a = await get();
+    expect(a[1][1]).toBe(1); expect(a[7]).toEqual([a[1][0], 0]); expect(a[30]).toEqual([0, 0]);
+    await used(NEW, 1);
+    expect((await get())[7][1]).toBe(1);
+    await db.query(`update profiles set created_at = now() - interval '7 days' where id = $1`, [NEW]);
+    expect((await get())[7][0]).toBe(a[7][0] - 1);
+  });
+
+  it('the way from sign-up to a finished haircut, and who booked again', async () => {
+    const before = await report(9, 5), base = await report(3, 0);
+    const visit = (who: string, status: string, ago: number, group: string | null = null) => db.query(`insert into tickets(shop_id, customer_id, name, services, duration_min, price, status, source, created_at, group_id)
+      values ($1, $2, 'x', array['hair'], 20, 80, $3, 'app', now() - make_interval(days => $4), $5)`, [shop, who, status, ago, group]);
+    await visit(NEW, 'cancelled', 5);
+    let r = await report(9, 5);
+    expect([r.journey.booked - before.journey.booked, r.journey.finished - before.journey.finished]).toEqual([1, 0]);
+    await visit(NEW, 'paid', 2, id(9)); await visit(NEW, 'paid', 2, id(9));
+    r = await report(9, 5);
+    expect(r.journey.finished - before.journey.finished).toBe(1);
+    r = await report(3, 0);
+    expect([r.rebook.of - base.rebook.of, r.rebook.back - base.rebook.back]).toEqual([1, 0]);
+    await visit(NEW, 'requested', 1);
+    r = await report(3, 0);
+    expect([r.rebook.of - base.rebook.of, r.rebook.back - base.rebook.back]).toEqual([1, 1]);
+  });
+
+  it('only the platform team reads it, old days are deleted', async () => {
+    await as(OWNER); expect(await refused(`select admin_activity(${CAIRO_TODAY}, ${CAIRO_TODAY})`)).toMatch(/مش مسموح/);
+    await as(ADMIN); expect(await refused(`select admin_activity(${CAIRO_TODAY}, ${CAIRO_TODAY} + 1)`)).toMatch(/الفترة/);
+    const can = (fn: string) => one("select has_function_privilege('anon', $1, 'execute') as a, has_function_privilege('authenticated', $1, 'execute') as b", [fn]);
+    for (const fn of ['activity_ping()', 'admin_activity(date,date)']) expect(await can(fn)).toEqual({ a: false, b: true });
+    expect(await can('activity_days_erase()')).toEqual({ a: false, b: false });
+    expect(await one("select has_table_privilege('authenticated', 'activity_days', 'select, insert, update, delete') as t")).toEqual({ t: false });
+    await used(OLD, 401); await used(OLD, 400);
+    expect((await one<{ n: number }>(`select (housekeeping()->>'activity_days')::int as n`))!.n).toBe(1);
+    expect(await days(OLD)).toBe(1);
   });
 });

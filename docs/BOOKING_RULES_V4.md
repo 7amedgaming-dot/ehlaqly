@@ -34,12 +34,12 @@ Status words: **works** (code and tests exist), **partial**, **missing**, **to c
 | 2.7 | Rules shown to both sides before booking | to check | |
 | 3.1 | Store installs, APK, desktop and PWA counts | missing | Nothing imports Play Console or counts `/app` downloads. Show «غير متاح», never 0 |
 | 3.2 | Site visits, device, UTM | partial | `landing_cta_daily`, `landing_vitals_daily`, `admin_signup_sources`; no unique visitors or sessions |
-| 3.3 | DAU / WAU / MAU, open shops, inactive accounts | missing | No activity record (AC-02) |
-| 3.4 | Retention, first booking, drop-off | missing | First-booking numbers can come from `tickets` |
+| 3.3 | DAU / WAU / MAU, open shops, inactive accounts | partial | `20261223142351_activity_days.sql` (`activity_ping`, `admin_activity`), «النشاط والرجوع» on the admin home. Built, not released yet. Nothing is known before the release day |
+| 3.4 | Retention, first booking, drop-off | partial | Same report: day 1, 7 and 30 after sign-up, sign-up to booking to finished haircut, who booked again. Built, not released yet |
 | 3.5 | Booking quality with clear denominators, median reply, shop order with a minimum sample, by governorate | works | `admin_booking_quality`, `AdminBookingQuality.tsx` (this change); also AC-03 |
 | 3.6 | Subscriptions, MRR, revenue, expenses, profit | works | `admin_books`, `admin_stats`, ledger |
 | 3.7 | Support, resolution time, push health | works | `admin_support_report`, `admin_ops_summary` |
-| 3.8 | OTP use | works | «أكواد التحقق» on the admin home: asked for, used and not sent, per purpose, for the chosen period (`admin_otp_usage`, `AdminOtpUsage.tsx`, `20261223145553_otp_usage_daily.sql`). `otp_codes` is emptied daily, so `otp_daily` keeps counts only (no phone, e-mail or IP) from the day of the migration. «Not sent» means the provider refused the message; delivery to the phone and the cost are not known |
+| 3.8 | OTP use | works | «أكواد التحقق» on the admin home: asked for, used and not sent, per purpose, for the chosen period (`admin_otp_usage`, `AdminOtpUsage.tsx`, `20261223150226_otp_usage_daily.sql`). `otp_codes` is emptied daily, so `otp_daily` keeps counts only (no phone, e-mail or IP) from the day of the migration. «Not sent» means the provider refused the message; delivery to the phone and the cost are not known |
 | 3.9 | Adjustable alert centre | works | «مهام عاجلة» alerts from a number the team sets per item (0 = off), what alerts comes first; `admin_ops_alerts`, `admin_ops_alerts_save` (`20261222232636_admin_ops_alerts.sql`). In-app on the admin home only: no push or e-mail to the team |
 | 6.1 | Admin registers a shop, with drafts | partial | `shop_drafts`, `AdminShopDrafts.tsx`: owner, phone, shop, place, plan. No e-mail, services, photos, staff or hours |
 | 6.2 | The owner proves the phone and takes the shop; staff never get a password or session | works | `claim_shop_draft` needs the owner's own verified phone |
@@ -58,7 +58,7 @@ Status words: **works** (code and tests exist), **partial**, **missing**, **to c
 | 7.8 | App versions and update prompt | partial | The web app prompts after a service worker update; nothing for the Android shell |
 | 8 | Whole-product review | to check | Launch phase 05 in [LAUNCH.md](LAUNCH.md) covers the journeys |
 
-Count: 26 works, 4 partial, 7 missing, 2 to check, out of 39 (67% works).
+Count: 26 works, 6 partial, 5 missing, 2 to check, out of 39 (67% works).
 
 ## Definitions used by the report
 

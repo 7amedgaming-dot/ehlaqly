@@ -1028,6 +1028,29 @@ export type Database = {
           },
         ]
       }
+      activity_days: {
+        Row: {
+          day: string
+          user_id: string
+        }
+        Insert: {
+          day: string
+          user_id: string
+        }
+        Update: {
+          day?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activity_days_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       app_settings: {
         Row: {
           key: string
@@ -7548,6 +7571,7 @@ export type Database = {
       }
       account_deletions_due: { Args: { p_limit?: number }; Returns: string[] }
       account_email: { Args: { p_user: string }; Returns: string }
+      activity_ping: { Args: Record<PropertyKey, never>; Returns: undefined }
       add_period: { Args: { p_cycle: string; p_from: string }; Returns: string }
       admin_account_detail: { Args: { p_user: string }; Returns: Json }
       admin_account_sign_out: { Args: { p_user: string }; Returns: number }
@@ -7556,6 +7580,7 @@ export type Database = {
         Returns: Json
       }
       admin_accounts: { Args: { p_q?: string }; Returns: Json }
+      admin_activity: { Args: { p_from: string; p_to: string }; Returns: Json }
       admin_add_listing: {
         Args: {
           p_address?: string
