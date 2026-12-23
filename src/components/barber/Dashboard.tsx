@@ -374,24 +374,15 @@ export default function Dashboard({
       </section>}
       {note && <p className={`note ok ${styles.full}`} role="status"><Icon name="check" size={18} /><span>{note}</span></p>}
       {booking && (
-        <div className="sheet-back" onClick={() => setBooking(false)} onKeyDown={(e) => { if (e.key === 'Escape') setBooking(false); }}>
+        <div className="sheet-back" onClick={() => setBooking(false)}>
           <div className="sheet sheet-card" role="dialog" aria-modal="true" aria-labelledby="desk-book-title" onClick={(e) => e.stopPropagation()}>
             <DeskBooking key={booking} start={booking} shopId={shopId} onClose={() => setBooking(false)} onDone={(m) => { setBooking(false); setNote(m); void load(); }} />
           </div>
         </div>
       )}
       {customizing && (
-        <div className="sheet-back" onClick={() => setCustomizing(false)} onKeyDown={(e) => { if (e.key === 'Escape') setCustomizing(false); }}>
-          <div ref={customizeDialog} className="sheet sheet-card" role="dialog" aria-modal="true" aria-labelledby="home-customize-title" onClick={(e) => e.stopPropagation()} onKeyDown={(event) => {
-            if (event.key === 'Escape') { event.preventDefault(); setCustomizing(false); return; }
-            if (event.key !== 'Tab') return;
-            const focusable = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'));
-            if (!focusable.length) { event.preventDefault(); return; }
-            const first = focusable[0];
-            const last = focusable[focusable.length - 1];
-            if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-            else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-          }}>
+        <div className="sheet-back" onClick={() => setCustomizing(false)}>
+          <div ref={customizeDialog} className="sheet sheet-card" role="dialog" aria-modal="true" aria-labelledby="home-customize-title" onClick={(e) => e.stopPropagation()}>
             <div className="between"><h2 className="h3" id="home-customize-title">{t('تخصيص الرئيسية')}</h2>
               <button type="button" className="icon-btn" aria-label={t('إغلاق')} onClick={() => setCustomizing(false)}><Icon name="x" size={20} /></button></div>
             <p className="small muted">{t('رتّب أقسام الرئيسية واختار اللي يظهر. الأقسام المتاحة بتتحدد حسب صلاحياتك.')}</p>
