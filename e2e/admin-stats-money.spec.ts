@@ -53,6 +53,13 @@ test('admin home splits platform money from shop sales and labels the chart', as
   const sources = page.getByRole('region', { name: 'المحلات الجديدة جت منين' });
   await expect(sources.getByRole('listitem').filter({ hasText: 'facebook · cairo_dec' })).toContainText('٤ محل جديد · ٣ ظاهر للزباين · ٢ دافع');
   await expect(sources.getByRole('listitem').filter({ hasText: 'مش معروف' })).toContainText('٩ محل جديد');
+  // V4 3.2: site visits by device and source.
+  const visits = page.getByRole('region', { name: 'زيارات الموقع' });
+  await expect(visits.locator('[data-visits="visitors"]')).toContainText('٢١٠');
+  await expect(visits.locator('[data-visits="visits"]')).toContainText('٣٢٠');
+  await expect(visits.locator('[data-visits="devices"]')).toContainText('أندرويد: ٢٠٠، آيفون: ٨٠، كمبيوتر: ٤٠');
+  await expect(visits.locator('[data-visits="sources"]')).toContainText('فيسبوك: ١٨٠');
+  await expect.poll(() => visits.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
   // V4 3.1: installs we can count, and «غير متاح» for the ones we can't.
   const installs = page.getByRole('region', { name: 'تحميل التطبيق' });
   await expect(installs.locator('[data-install="play_open"]')).toContainText('٥٢');
