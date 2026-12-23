@@ -453,7 +453,7 @@ Registered only (branch `docs/admin-3-register`, no code, no migration). Full ro
 
 ## Booking Rules and Admin 4.0 (V4): owner brief 2026-12-22 (phase 15)
 
-Every item with its status, the definitions and the open decisions: [BOOKING_RULES_V4.md](BOOKING_RULES_V4.md) (30 of 39 items work).
+Every item with its status, the definitions and the open decisions: [BOOKING_RULES_V4.md](BOOKING_RULES_V4.md) (31 of 39 items work).
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
@@ -464,6 +464,7 @@ Every item with its status, the definitions and the open decisions: [BOOKING_RUL
 | V4-7 | Sales leads: import shops that are not registered yet without duplicates, follow them, respect «do not contact» (7.2) | Live on 2026-12-23 (#791, `33d8530c`); migration on staging and production | ⬜ The import ran on staging in a rolled-back transaction. Waits for a signed-in check on production and the first real file from the owner. | `20261223153842_shop_leads.sql`, `AdminLeads.tsx`; DB test «sales leads and do not contact», `e2e/admin-leads.spec.ts` |
 | V4-4 | Customer penalties | A 3-in-30-days, 7-day stop is live. Since 2026-12-23 a group counts once (#764) and early no-shows do not count (#770) | ✅ Owner decided on 2026-12-23: the 3-in-30 rule stays (D1); the V4 steps are not built | `no_show_pause_until`, `no_show_counted`; DB tests «the customer objects to a no-show», «booking status log» |
 | V4-8 | Numbers per salesperson: steps, live and paid shops, days between steps, late follow-ups; sign-up, use and payment kept apart (7.3) | Live on 2026-12-23 (#798, `327a26a4`); migration on staging and production | ⬜ The production totals match a count by hand (135 registered, 0 paid). Every shop is still without a person in charge. Waits for a signed-in check on production | `20261223175121_sales_numbers.sql`, `AdminSalesStats.tsx`; DB test «numbers per salesperson», `e2e/admin-sales-stats.spec.ts` |
+| V4-9 | The booking rules shown to the customer and the barber before a booking, no fees (2.7) | Live on 2026-12-23 (#809, `d0df8de3`); migration on staging and production | ⬜ The customer's screen and the terms were opened on production as a guest at 320 and 1280 px. Waits for the barber's «الطلبات» signed in on production | `BookingRules.tsx`, `20261223180843_chair_no_show_rules.sql`; DB test «مجاش on the chair follows the same rules», `e2e/booking-signin.spec.ts`, `e2e/booking-request.spec.ts` |
 
 ## Conflicts between the plan and the live app
 
