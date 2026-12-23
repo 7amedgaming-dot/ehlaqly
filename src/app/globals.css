@@ -788,7 +788,10 @@ a.kpi { color: inherit; text-decoration: none; }
 .quality summary { cursor: pointer; font-weight: 700; padding: 10px 0; }
 .quality .kpi { align-content: start; }
 .quality-filters { display: flex; flex-wrap: wrap; gap: 8px; }
-.quality-filters .input { width: auto; flex: 1 1 130px; min-width: 0; }
+.quality-filters .input { width: auto; flex: 1 1 160px; min-width: 0; }
+/* Filters share a line when there is room; the search keeps the most of it. */
+.row.wrap > .input.sm { width: auto; flex: 1 1 140px; min-width: 0; }
+.row.wrap > .input.sm[type="search"] { flex: 2 1 240px; }
 button.kpi { color: inherit; font: inherit; text-align: start; cursor: pointer; }
 a.kpi:focus-visible, button.kpi:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .kpi { display: grid; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; }
@@ -1130,6 +1133,7 @@ a.kpi:focus-visible, button.kpi:focus-visible { outline: 2px solid var(--accent)
 .admin-group { display: contents; }
 .admin-group-h, .admin-mini-btn { display: none; }
 .admin-main { grid-template-columns: minmax(0, 1fr); }
+.admin-main > a.btn.sm { width: auto; justify-self: start; } /* the way back to the full list */
 .admin-count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--pole-solid); color: #fff; font-size: 12px; line-height: 20px; text-align: center; }
 @media (min-width: 64rem) {
   .admin-main, .admin-wide { max-width: 1280px; }

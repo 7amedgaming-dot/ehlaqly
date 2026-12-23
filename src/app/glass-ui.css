@@ -58,6 +58,14 @@
   }
   html[data-style="glass"] .input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 20%, transparent); }
   html[data-style="glass"] .compact-search .input { background: transparent; box-shadow: none; border: 0; }
+  /* The browser's own arrow sticks to the edge of the round field, so the menu gets the app's arrow. */
+  html[data-style="glass"] select.input {
+    appearance: none; -webkit-appearance: none; padding-inline-end: 28px; text-overflow: ellipsis;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237286A8' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-size: 14px; background-position: right 10px center;
+  }
+  html[data-style="glass"][dir="rtl"] select.input { background-position-x: left 10px; }
+  html[data-style="glass"][dir="rtl"] [dir="ltr"] select.input { background-position-x: right 10px; }
 
   /* ---------- switches: a clear drop that stretches while pressed ---------- */
   html[data-style="glass"] .toggle { width: 58px; height: 30px; border-radius: 99px; background: color-mix(in srgb, var(--muted) 34%, transparent); box-shadow: inset 0 1px 3px rgb(11 42 91 / .3); }
@@ -205,4 +213,7 @@
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
   html[data-style="glass"] :is(.sheet,.toast,.pos-bar) { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--solid); }
   html[data-style="glass"] .input { background-color: var(--solid); }
+}
+@media (forced-colors: active) {
+  html[data-style="glass"] select.input { appearance: auto; -webkit-appearance: auto; background-image: none; }
 }
