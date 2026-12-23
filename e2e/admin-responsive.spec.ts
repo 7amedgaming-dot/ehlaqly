@@ -32,7 +32,7 @@ for (const tab of tabs) {
         await expect.poll(() => page.locator('html').getAttribute('dir')).toBe('ltr');
       }
       // the admin section nav only: sections like #books carry their own period tablist
-      await expect(page.locator('.admin-tabs [role="tab"][aria-selected="true"]')).toHaveCount(1);
+      await expect(page.locator('.admin-tabs [aria-current="page"]')).toHaveCount(1);
       await expect(page.getByRole('button', { name: /جرّب تاني|Try again/ })).toHaveCount(0);
       if (tab === 'home' && lang === 'ar') {
         await page.getByRole('combobox', { name: 'الفترة' }).selectOption('custom');

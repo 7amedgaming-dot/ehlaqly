@@ -40,6 +40,9 @@ import { QueueTab } from './QueueTab';
 import { ShopTab } from './ShopTab';
 import { DeskAccountMenu } from './DeskAccountMenu';
 
+/** Screens that open with the shop's own header (its name is the page heading). */
+const SHOP_HEAD_TABS: Tab[] = ['dash', 'requests', 'shop', 'stats'];
+
 // R29.1 desk sections that are not on the first screen load when they are opened.
 const WalkIn = dynamic(() => import('@/components/barber/WalkIn'), { loading: () => <Loading inline /> });
 const MarketingCatalog = dynamic(() => import('@/components/barber/MarketingCatalog'), { loading: () => <Loading inline /> });
@@ -337,8 +340,9 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       {MONEY_TABS.includes(tab) && <MoneyEye hidden={mask.hidden} onToggle={mask.toggle} />}
       <SupportSessionBanner key={shop.id} shopId={shop.id} owner={shop.owner} />
       {loadErr && <p className="err small" role="alert">{loadErr}</p>}
+      {!SHOP_HEAD_TABS.includes(tab) && <h1 className="sr-only">{t(tab === 'more' ? 'المزيد' : favoriteOptions.find((m) => m.k === tab)?.label ?? shop.name)}</h1>}
       {!shop.owner && tab === 'dash' && <CheckIn shopId={shop.id} />}
-      {(tab === 'dash' || tab === 'requests' || tab === 'shop' || tab === 'stats') && <ShopHead shop={shop} act={act} identity={identity} home={home}
+      {SHOP_HEAD_TABS.includes(tab) && <ShopHead shop={shop} act={act} identity={identity} home={home}
         onEdit={() => { setSection('info'); setTab('shop'); }} onReview={() => { reloadIdentity(); reloadHome(); }}
         onPlan={() => { setTab('shop'); setSection('plan'); setTimeout(() => document.getElementById('plan')?.scrollIntoView({ behavior: 'smooth' }), 50); }} />}
       {/* one notice at a time (owner, 2026-12-10): the first one that shows hides the rest until it is done or closed */}

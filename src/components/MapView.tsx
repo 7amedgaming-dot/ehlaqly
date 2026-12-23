@@ -120,5 +120,5 @@ export default function MapView({ points, center, cluster = false, fit = true, h
   }, [ready, center?.lat, center?.lng, center?.zoom]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   if (failed) return <div className="empty small" role="status">{t('الخريطة مش شغالة دلوقتي. القايمة تحت شغالة عادي.')}</div>;
-  return <div ref={box} role="region" aria-label={label} className="map-view" style={{ height, borderRadius: 12, overflow: 'hidden', isolation: 'isolate' }} />;
+  return <div ref={box} className="map-view" style={{ height, borderRadius: 12, overflow: 'hidden', isolation: 'isolate' }} />;
 }

@@ -160,12 +160,12 @@ function AdminPage() {
         </div>
       </header>
       <main ref={main} id="main" tabIndex={-1} className={`dash-inner dash-body admin-main${mini ? ' mini' : ''}`}>
-        <nav className="tool-tabs admin-tabs" role="tablist" aria-label={t('أقسام الإدارة')}>
+        <nav className="tool-tabs admin-tabs" aria-label={t('أقسام الإدارة')}>
           {me?.aal_ok && <>
-            {GROUPS.map((g) => g.tabs.some(allowed) && <div key={g.label} className="admin-group" role="presentation">
+            {GROUPS.map((g) => g.tabs.some(allowed) && <div key={g.label} className="admin-group">
               <span className="admin-group-h">{tr(g.label)}</span>
               {g.tabs.filter(allowed).map((x) => (
-                <button key={x.k} role="tab" aria-selected={tab === x.k} title={tr(x.label)} className={`tool-tab${tab === x.k ? ' on' : ''}`} onClick={() => setTab(x.k)}>
+                <button key={x.k} type="button" aria-current={tab === x.k ? 'page' : undefined} title={tr(x.label)} className={`tool-tab${tab === x.k ? ' on' : ''}`} onClick={() => setTab(x.k)}>
                   <Icon name={x.icon} size={18} /><span className="admin-tab-l">{tr(x.label)}</span>
                   {waiting[x.k] === -1 ? <span className="admin-count" title={tr('ماقدرناش نحمّل العدد')} aria-label={tr('ماقدرناش نحمّل العدد')}>!</span>
                     : !!waiting[x.k] && <span className="admin-count num" aria-label={tr('{n} مستني', { n: String(waiting[x.k]) })}>{waiting[x.k]}</span>}
@@ -177,6 +177,7 @@ function AdminPage() {
             </button>
           </>}
         </nav>
+        <h1 className="sr-only">{tr(tabs.find((x) => x.k === tab)?.label ?? 'لوحة الإدارة')}</h1>
         {me === null && <p className="muted">{t('الحساب ده مالوش دور في الإدارة.')}</p>}
         {me && !me.aal_ok && <MfaCode title={t('ادخل كود التحقق بخطوتين')} onDone={reload} />}
         {me?.aal_ok && <Suspense fallback={<Loading />}>

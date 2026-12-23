@@ -294,7 +294,7 @@ export default function LoginPage() {
   };
 
   if (!sbAvailable) {
-    return <div className="onb"><div className="onb-in"><p className="note warn"><span>{t('تسجيل الدخول مش متاح دلوقتي.')}</span></p></div></div>;
+    return <main id="main" tabIndex={-1} className="onb"><div className="onb-in"><p className="note warn"><span>{t('تسجيل الدخول مش متاح دلوقتي.')}</span></p></div></main>;
   }
 
   const codeStep = !!codeSent && mode !== 'have';
@@ -328,7 +328,7 @@ export default function LoginPage() {
   );
 
   return (
-    <div className="onb auth login-screen">
+    <main id="main" tabIndex={-1} className="onb auth login-screen">
       <div className="onb-in">
         <div className="auth-top login-top">
           <HomeLogo size={38} />
@@ -496,7 +496,7 @@ export default function LoginPage() {
           </>
         )}
       </div>
-    </div>
+    </main>
   );
 }
 

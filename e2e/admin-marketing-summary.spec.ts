@@ -15,7 +15,7 @@ for (const allowed of [true, false]) {
     await page.setViewportSize({ width: 320, height: 900 });
     await openFixture(page, '/admin#home');
     const region = page.getByRole('region', { name: 'ملخص التسويق والدعوات' });
-    await expect(page.getByRole('tab', { name: 'لوحة المعلومات' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'لوحة المعلومات' })).toBeVisible();
     if (allowed) {
       await expect(region.getByText('كوبونات صادرة', { exact: true })).toBeVisible();
       await expect(region.getByText('قيمة الكوبونات المستخدمة', { exact: true })).toBeVisible();

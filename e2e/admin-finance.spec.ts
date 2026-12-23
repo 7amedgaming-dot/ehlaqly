@@ -28,7 +28,7 @@ test('admin finance preserves books route, dates and guards the expense form', a
   });
   await page.setViewportSize({ width: 375, height: 900 });
   await openFixture(page, '/admin#books');
-  await expect(page.getByRole('tab', { name: 'السيستم', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('button', { name: 'السيستم', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('heading', { name: 'السيستم المالي لاحلقلي' })).toBeVisible();
   await page.getByRole('tab', { name: 'أمس', exact: true }).click();
   await expect.poll(() => ranges.at(-1)?.p_from === ranges.at(-1)?.p_to).toBe(true);
@@ -180,8 +180,8 @@ test('non-finance admin never loads platform books', async ({ context, page }) =
     if (name === 'admin_books') { reads++; return route.fulfill({ json: books }); }
   });
   await openFixture(page, '/admin#books');
-  await expect(page.getByRole('tab', { name: 'لوحة المعلومات' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('tab', { name: 'السيستم', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'لوحة المعلومات' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('button', { name: 'السيستم', exact: true })).toHaveCount(0);
   expect(reads).toBe(0);
 });
 
