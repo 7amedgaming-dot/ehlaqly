@@ -7,7 +7,7 @@ async function openDesk(context: import('@playwright/test').BrowserContext, page
     const replies: Record<string, unknown> = {
       my_shops: [{ id: ID, slug: 'fixture', name: 'صالون الاختبار', is_verified: true, is_open: true, owner: true, state: 'active',
         plan: 'pro', tier: 2, mode, plan_name: 'pro', used: 1, limit: 100 }],
-      shop_entitlements: { features: ['queue', 'requests', 'pos', 'stock'] },
+      shop_entitlements: { features: ['queue', 'requests', 'pos', 'stock', 'stats'] },
       shop_my_access: { role: 'owner', perms: ['queue', 'pos'] },
       shop_state: { chairs: [{ id: 'free', position: 0, barber: 'أحمد', status: 'free' }], queue: [] },
       shop_desk_info: { name: 'صالون الاختبار', area: 'السويس', hours: '', offer: null, services: [], photos: [], barbers: [] },
