@@ -268,7 +268,7 @@ export default function NearbyBarbers({ title, top, hero }: {
   }, [view, loc, radius]);
 
   const govs = [...new Map((liveAreas || []).filter((a) => a.governorate).map((a) => [a.governorate!, a.gov_name ?? a.governorate!])).entries()];
-  const areas = (liveAreas || []).filter((a) => (!gov || a.governorate === gov) && matchesSearch(`${a.name} ${t(a.name)} ${a.gov_name ?? ''}`, areaQuery));
+  const areas = (liveAreas || []).filter((a) => (!gov || a.governorate === gov) && matchesSearch(`${a.name} ${a.name_en ?? t(a.name)} ${a.gov_name ?? ''}`, areaQuery));
 
   const areaPicker = (
     <div className="grid gap-2">

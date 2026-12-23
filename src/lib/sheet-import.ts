@@ -140,12 +140,17 @@ const num = (s: string | undefined) => {
   return t === '' ? undefined : Number(t);
 };
 
+function findColumns(header: string[], known: Record<string, string[]>) {
+  const at: Partial<Record<string, number>> = {};
+  header.forEach((h, i) => {
+    for (const [k, names] of Object.entries(known)) if (at[k] === undefined && names.map(norm).includes(norm(h))) at[k] = i;
+  });
+  return at;
+}
+
 /** Columns found in the header row (or, with no known header, the usual order: name, price, minutes / cost). */
 function columns(header: string[], kind: ImportKind) {
-  const at: Partial<Record<keyof typeof HEADERS, number>> = {};
-  header.forEach((h, i) => {
-    for (const [k, names] of Object.entries(HEADERS)) if (at[k as keyof typeof HEADERS] === undefined && names.map(norm).includes(norm(h))) at[k as keyof typeof HEADERS] = i;
-  });
+  const at: Partial<Record<keyof typeof HEADERS, number>> = findColumns(header, HEADERS);
   if (at.name !== undefined) return { at, skip: 1 };
   return { at: kind === 'service' ? { name: 0, price: 1, minutes: 2 } : kind === 'worker' ? { name: 0 } : { name: 0, price: 1, cost: 2, category: 3, stock: 4 }, skip: 0 };
 }
@@ -185,6 +190,24 @@ export function toRows(table: string[][], kind: ImportKind): ImportRow[] {
     row.stock = stock ?? 0;
     return row;
   });
+}
+
+// ------------------------------------------------------------------ sales leads (admin)
+export type LeadRow = { line: number; name: string; owner: string; phone: string; area: string };
+const LEAD_HEADERS: Record<string, string[]> = {
+  name: ['اسم المحل', 'المحل', 'اسم الصالون', 'الصالون', 'الاسم', 'shop', 'shop name', 'name'],
+  phone: ['الموبايل', 'موبايل', 'رقم الموبايل', 'رقم التليفون', 'التليفون', 'تليفون', 'الرقم', 'phone', 'mobile'],
+  owner: ['صاحب المحل', 'اسم صاحب المحل', 'المالك', 'الحلاق', 'اسم الحلاق', 'owner', 'barber'],
+  area: ['المنطقة', 'منطقة', 'العنوان', 'المدينة', 'area', 'address', 'city'],
+};
+export const LEADS_TEMPLATE = '\uFEFFاسم المحل,الموبايل,صاحب المحل,المنطقة\n';
+
+/** Rows of a leads file. The database decides which are good (admin_leads_import), so nothing is judged here. */
+export function toLeads(table: string[][]): LeadRow[] {
+  const at = findColumns(table[0] ?? [], LEAD_HEADERS);
+  if (at.name === undefined || at.phone === undefined) throw new Error('أول سطر في الملف لازم يكون فيه «اسم المحل» و«الموبايل».');
+  const cell = (r: string[], k: string) => (at[k] === undefined ? '' : String(r[at[k]!] ?? '').trim());
+  return table.slice(1).map((r, i) => ({ line: i + 2, name: cell(r, 'name'), owner: cell(r, 'owner'), phone: cell(r, 'phone'), area: cell(r, 'area') }));
 }
 
 /** A starter file for each kind (CSV, opens in Excel; the BOM keeps Arabic readable). */

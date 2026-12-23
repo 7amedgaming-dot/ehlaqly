@@ -32,7 +32,7 @@ Status words: **works** (code and tests exist), **partial**, **missing**, **to c
 | 2.5 | Shop measures and steps | partial | Measured here. Limits already approved in [تحكم الادمن](تحكم%20الادمن.md) section 4 (AC-04, AC-05 not built) |
 | 2.6 | Central settings, violation log, appeals, lifting | missing | AC-04 to AC-06 |
 | 2.7 | Rules shown to both sides before booking | to check | |
-| 3.1 | Store installs, APK, desktop and PWA counts | partial | «تحميل التطبيق» on the admin home: presses on our Google Play links, APK downloads and browser installs, per device (`admin_install_counts`, `AdminInstalls.tsx`, `20261223155102_admin_install_counts.sql`; anonymous, in `landing_cta_daily`). Real Play installs stay in Play Console and show «غير متاح»; iPhone home-screen icons, QR scans and the `/play` link in notices are not counted |
+| 3.1 | Store installs, APK, desktop and PWA counts | partial | «تحميل التطبيق» on the admin home: presses on our Google Play links, APK downloads and browser installs, per device (`admin_install_counts`, `AdminInstalls.tsx`, `20261223172111_admin_install_counts.sql`; anonymous, in `landing_cta_daily`). Real Play installs stay in Play Console and show «غير متاح»; iPhone home-screen icons, QR scans and the `/play` link in notices are not counted |
 | 3.2 | Site visits, device, UTM | partial | `landing_cta_daily`, `landing_vitals_daily`, `admin_signup_sources`; no unique visitors or sessions |
 | 3.3 | DAU / WAU / MAU, open shops, inactive accounts | works | `20261223142351_activity_days.sql` (`activity_ping`, `admin_activity`), «النشاط والرجوع» on the admin home. Live 2026-12-23 (#781). Nothing is known before that day; the 7, 14 and 30-day numbers fill up with time |
 | 3.4 | Retention, first booking, drop-off | works | Same report: day 1, 7 and 30 after sign-up, sign-up to booking to finished haircut, who booked again. Live 2026-12-23 (#781) |
@@ -49,7 +49,7 @@ Status words: **works** (code and tests exist), **partial**, **missing**, **to c
 | 6.6 | Assisted against self-registered counts | works | `admin_assisted_stats`: last 30 days, per team member: saved, invited, claimed, live, paying (each its own column) |
 | 6.7 | Audit of who created it | works | `created_by` and the audit trigger on `shop_drafts` |
 | 7.1 | CRM stages, notes, follow-ups, assignment, bulk assignment | works | `admin_crm*`, #707 |
-| 7.2 | Import leads that have no shop yet; do-not-contact | missing | The CRM starts from an existing shop |
+| 7.2 | Import leads that have no shop yet; do-not-contact | works | `20261223153842_shop_leads.sql`, `AdminLeads.tsx` (admin «متابعة المحلات» → «محلات لسه ما سجلتش»). The mobile is the key: repeated, already registered and «do not contact» numbers are refused, 500 lines a file, the check saves nothing. Stage from the notes. Needs `shops.edit` |
 | 7.3 | Numbers per salesperson | missing | |
 | 7.4 | One shop file, search, export by permission | works | `admin_shop_detail`, `admin_search`, CSV |
 | 7.5 | Platform roles, audit, no impersonation | works | `platform_can`, `platform_audit_log`, read-only support session |
@@ -58,7 +58,7 @@ Status words: **works** (code and tests exist), **partial**, **missing**, **to c
 | 7.8 | App versions and update prompt | partial | The web app prompts after a service worker update; nothing for the Android shell |
 | 8 | Whole-product review | to check | Launch phase 05 in [LAUNCH.md](LAUNCH.md) covers the journeys |
 
-Count: 28 works, 5 partial, 4 missing, 2 to check, out of 39 (72% works).
+Count: 29 works, 5 partial, 3 missing, 2 to check, out of 39 (74% works).
 
 ## Definitions used by the report
 

@@ -10791,6 +10791,11 @@ describe('Location System 2.0 (20261212000358_location_system_v2.sql)', () => {
     expect(byName.shops.map((s) => s.name)).toContain('لوك سويس صح');
     const byGov = (await one<{ r: { total: number } }>(`select shops_search(p_q => 'السويس') as r`))!.r;
     expect(byGov.total).toBeGreaterThan(0);
+    // the English names find the same shops, in any case (L05-03)
+    expect(await one(`select count(*)::int as n from eg_cities where name_en is null`)).toEqual({ n: 0 });
+    expect((await one<{ r: { total: number } }>(`select shops_search(p_q => 'sUEZ') as r`))!.r.total).toBe(off.total);
+    const areas = (await one<{ l: { name: string; name_en: string }[] }>(`select areas_live() as l`))!.l;
+    expect(areas).toContainEqual(expect.objectContaining({ name: 'السويس', name_en: 'Suez' }));
   });
 
   it('the System plan never shows to customers', async () => {
@@ -13792,5 +13797,120 @@ describe('days of use and the activity report (20261223142351_activity_days.sql,
     await used(OLD, 401); await used(OLD, 400);
     expect((await one<{ n: number }>(`select (housekeeping()->>'activity_days')::int as n`))!.n).toBe(1);
     expect(await days(OLD)).toBe(1);
+  });
+});
+
+describe('sales leads and «do not contact» (V4 7.2, 20261223153842_shop_leads.sql)', () => {
+  const L_OWNER = '00000000-0000-0000-0000-0000000e7001', SALES = '00000000-0000-0000-0000-0000000e7002';
+  let leadShop = '';
+  type Lead = { id: string; name: string; owner: string; phone: string | null; stage: string; shop_id: string | null; next_follow_up: string | null; owner_staff: string | null; source: string };
+  type List = { counts: Record<string, number>; due: number; total: number; items: Lead[] };
+  const list = async (args = 'null, null, false, null') => (await one<{ r: List }>(`select admin_leads(${args}) as r`))!.r;
+  const lead = async (name: string) => (await list()).items.find((x) => x.name === name)!;
+  const load = async (rows: object[], save = true, owner: string | null = null) =>
+    (await one<{ r: { added: number; rows: { line: string; result: string }[] } }>(`select admin_leads_import($1::jsonb, 'زيارات الهرم', $2, $3) as r`, [JSON.stringify(rows), owner, save]))!.r;
+  const results = (r: { rows: { result: string }[] }) => r.rows.map((x) => x.result);
+  const note = (id: string, outcome: string | null, next: string | null = null) => db.query(`select admin_lead_note_add($1, 'call', $2, 'مكالمة', $3)`, [id, outcome, next]);
+
+  beforeAll(async () => {
+    await db.query('insert into auth.users values ($1), ($2)', [L_OWNER, SALES]);
+    await as(L_OWNER);
+    leadShop = (await one<{ id: string }>(
+      `select register_owner('مالك متسجل', '01066777071', 'صالون متسجل', 'الهرم', 29.991, 31.151, '', array['مالك'], '{"hair":80}'::jsonb) as id`))!.id;
+  });
+
+  it('only staff who edit shops reach leads; helpers and tables are closed', async () => {
+    await as(L_OWNER);
+    for (const q of [`select admin_leads()`, `select admin_leads_import('[{}]', 'xx')`, `select admin_leads_assign(array[gen_random_uuid()], null)`,
+      `select admin_lead_notes(gen_random_uuid())`, `select admin_lead_note_add(gen_random_uuid(), 'call', null, 'x')`, `select admin_do_not_contact(null, gen_random_uuid(), true)`])
+      expect(await fails(q)).toMatch(/مش مسموح/);
+    // support reads shops but not people who are not customers of ours
+    await db.query(`insert into profiles (id, full_name, role) values ($1, 'دعم', 'admin') on conflict (id) do update set role = 'admin'`, [SALES]);
+    await db.query(`insert into platform_roles (user_id, role) values ($1, 'support') on conflict (user_id) do update set role = 'support'`, [SALES]);
+    await as(SALES);
+    expect(await fails(`select admin_leads()`)).toMatch(/مش مسموح/);
+    const can = async (role: string, f: string) => (await one<{ ok: boolean }>(`select has_function_privilege($1, $2, 'execute') as ok`, [role, f]))!.ok;
+    for (const f of ['lead_phone(text)', 'lead_audit(text,text,text,jsonb)', 'lead_guard(uuid)']) expect(await can('authenticated', f)).toBe(false);
+    for (const f of ['admin_leads(text,uuid,boolean,text)', 'admin_leads_import(jsonb,text,uuid,boolean)', 'admin_lead_notes(uuid)', 'admin_lead_note_add(uuid,text,text,text,date)',
+      'admin_leads_assign(uuid[],uuid)', 'admin_do_not_contact(uuid,uuid,boolean)']) { expect(await can('authenticated', f)).toBe(true); expect(await can('anon', f)).toBe(false); }
+    for (const tb of ['shop_leads', 'shop_lead_notes', 'do_not_contact']) expect(await one(`select has_table_privilege('authenticated', $1, 'select') as ok`, [tb])).toEqual({ ok: false });
+  });
+
+  it('reads a mobile however it was typed, and nothing else', async () => {
+    for (const p of ['01066777072', '1066777072', '201066777072', '+20 106 677 7072', '00201066777072', '٠١٠٦٦٧٧٧٠٧٢', '1066777072.0'])
+      expect(await one(`select lead_phone($1) as p`, [p])).toEqual({ p: '+201066777072' });
+    for (const p of ['', null, '0233445566', '0106677707', '01066777072 / 01066777073', '01366777072']) expect(await one(`select lead_phone($1) as p`, [p])).toEqual({ p: null });
+  });
+
+  it('checks a file without saving, then adds only the new lines; a second import adds nothing', async () => {
+    await as(ADMIN);
+    const file = [{ line: 2, name: 'صالون أول', owner: 'محمد', phone: '1066777072', area: 'الهرم' }, { line: 3, name: 'نفس الرقم', phone: '01066777072' },
+      { line: 4, name: 'صالون متسجل', phone: '01066777071' }, { line: 5, name: '', phone: '01066777073' }, { line: 6, name: 'صالون تاني', phone: '01066777073' },
+      { line: 7, name: 'من غير رقم', phone: '' }, { line: 8, name: 'صالون تالت', phone: '01066777074' }];
+    const expected = ['new', 'repeated', 'shop', 'bad_name', 'new', 'bad_phone', 'new'];
+    const check = await load(file, false);
+    expect(results(check)).toEqual(expected);
+    expect(check.added).toBe(0);
+    expect((await list()).total).toBe(0);
+    const saved = await load(file, true, ADMIN);
+    expect([saved.added, results(saved)]).toEqual([3, expected]);
+    expect(await lead('صالون أول')).toMatchObject({ phone: '+201066777072', stage: 'new', owner_staff: ADMIN, source: 'زيارات الهرم' });
+    const again = await load(file);
+    expect([again.added, results(again)]).toEqual([0, ['lead', 'repeated', 'shop', 'bad_name', 'lead', 'bad_phone', 'lead']]);
+    // the audit keeps the count, never a number
+    const log = await db.query<{ after: object }>(`select after from platform_audit_log where target_table in ('shop_leads', 'shop_lead_notes', 'do_not_contact')`);
+    expect(log.rows).toHaveLength(1);
+    expect(JSON.stringify(log.rows)).not.toMatch(/66777/);
+    expect(await fails(`select admin_leads_import('[]', 'زيارات')`)).toMatch(/500/);
+    expect(await fails(`select admin_leads_import('[{"name":"صالون","phone":"01066777079"}]', ' ')`)).toMatch(/منين/);
+    expect(await fails(`select admin_leads_import('[{"name":"صالون","phone":"01066777079"}]', 'زيارات', $1)`, [L_OWNER])).toMatch(/فريق الإدارة/);
+  });
+
+  it('the stage follows the notes; «no answer» does not undo an earlier answer; follow-up days and search work', async () => {
+    await as(ADMIN);
+    const { id } = await lead('صالون أول');
+    await note(id, 'no_answer', '2099-01-01');
+    expect(await lead('صالون أول')).toMatchObject({ stage: 'contacted', next_follow_up: '2099-01-01' });
+    await note(id, 'interested', (await one<{ d: string }>(`select (now() at time zone 'Africa/Cairo')::date::text as d`))!.d);
+    await db.query(`update shop_lead_notes set created_at = created_at - interval '1 hour' where lead_id = $1`, [id]);
+    expect((await list('null, null, true, null')).items.map((x) => x.name)).toEqual(['صالون أول']);
+    await note(id, 'no_answer');
+    expect(await lead('صالون أول')).toMatchObject({ stage: 'interested', next_follow_up: null });
+    await db.query(`update shop_lead_notes set created_at = created_at - interval '1 hour' where lead_id = $1`, [id]);
+    await note(id, 'not_interested');
+    expect((await lead('صالون أول')).stage).toBe('refused');
+    expect(await fails(`select admin_lead_note_add($1, 'call', null, 'x', '2020-01-01')`, [id])).toMatch(/ميعاد/);
+    expect(await fails(`select admin_lead_note_add($1, 'call', 'maybe', 'x')`, [id])).toMatch(/نتيجة/);
+    expect((await one<{ n: { by: string }[] }>(`select admin_lead_notes($1) as n`, [id]))!.n).toHaveLength(4);
+    expect((await list(`null, null, false, '01066777073'`)).items.map((x) => x.name)).toEqual(['صالون تاني']);
+    expect((await list(`'new'`)).items).toHaveLength(2);
+    const two = (await list(`'new'`)).items.map((x) => x.id);
+    expect(await one(`select admin_leads_assign($1::uuid[], null) as n`, [two])).toEqual({ n: 2 });
+    expect(await fails(`select admin_leads_assign($1::uuid[], $2)`, [two, L_OWNER])).toMatch(/فريق الإدارة/);
+  });
+
+  it('«do not contact» hides the number, clears the name, blocks notes and survives another import', async () => {
+    await as(ADMIN);
+    const { id } = await lead('صالون أول');
+    await db.query(`select admin_do_not_contact($1, null, true)`, [id]);
+    expect(await lead('صالون أول')).toMatchObject({ stage: 'dnc', phone: null, owner: '', next_follow_up: null });
+    expect(await fails(`select admin_lead_note_add($1, 'call', null, 'x')`, [id])).toMatch(/ما نتواصلش/);
+    expect(results(await load([{ line: 2, name: 'صالون أول', phone: '01066777072' }]))).toEqual(['dnc']);
+    // the same for a registered shop: the CRM loses the number, and only the number
+    const crm = async () => (await one<{ r: { items: { id: string; phone: string | null; dnc: boolean }[] } }>(`select admin_crm() as r`))!.r.items.find((x) => x.id === leadShop);
+    expect(await crm()).toMatchObject({ phone: '01066777071', dnc: false });
+    await db.query(`select admin_do_not_contact(null, $1, true)`, [leadShop]);
+    expect(await crm()).toMatchObject({ phone: null, dnc: true });
+    await db.query(`select admin_do_not_contact(null, $1, false)`, [leadShop]);
+    expect(await crm()).toMatchObject({ phone: '01066777071', dnc: false });
+    await db.query(`select admin_do_not_contact($1, null, false)`, [id]);
+    expect((await lead('صالون أول')).phone).toBe('+201066777072');
+    expect(await fails(`select admin_do_not_contact(null, null, true)`)).toMatch(/اختار المحل/);
+  });
+
+  it('a lead whose owner registers a shop shows that shop', async () => {
+    await db.query(`update profiles set phone = '01066777074' where id = $1`, [L_OWNER]);
+    await as(ADMIN);
+    expect(await lead('صالون تالت')).toMatchObject({ stage: 'registered', shop_id: leadShop });
   });
 });

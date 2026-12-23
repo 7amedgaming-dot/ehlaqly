@@ -1864,6 +1864,36 @@ export type Database = {
           },
         ]
       }
+      do_not_contact: {
+        Row: {
+          active: boolean
+          changed_at: string
+          changed_by: string | null
+          phone: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          changed_at?: string
+          changed_by?: string | null
+          phone: string
+        }
+        Update: {
+          active?: boolean
+          changed_at?: string
+          changed_by?: string | null
+          phone?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "do_not_contact_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       eg_cities: {
         Row: {
           governorate: string
@@ -1871,6 +1901,7 @@ export type Database = {
           lat: number
           lng: number
           name: string
+          name_en: string | null
           sort: number
         }
         ComputedFields: never
@@ -1880,6 +1911,7 @@ export type Database = {
           lat: number
           lng: number
           name: string
+          name_en?: string | null
           sort?: number
         }
         Update: {
@@ -1888,6 +1920,7 @@ export type Database = {
           lat?: number
           lng?: number
           name?: string
+          name_en?: string | null
           sort?: number
         }
         Relationships: [
@@ -5090,6 +5123,107 @@ export type Database = {
           },
         ]
       }
+      shop_lead_notes: {
+        Row: {
+          author: string | null
+          body: string
+          created_at: string
+          id: string
+          kind: string
+          lead_id: string
+          outcome: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          author?: string | null
+          body: string
+          created_at?: string
+          id?: string
+          kind: string
+          lead_id: string
+          outcome?: string | null
+        }
+        Update: {
+          author?: string | null
+          body?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          lead_id?: string
+          outcome?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_lead_notes_author_fkey"
+            columns: ["author"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_lead_notes_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "shop_leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shop_leads: {
+        Row: {
+          area: string
+          created_at: string
+          created_by: string | null
+          id: string
+          next_follow_up: string | null
+          owner_name: string
+          owner_staff: string | null
+          phone: string
+          shop_name: string
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          area?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          next_follow_up?: string | null
+          owner_name?: string
+          owner_staff?: string | null
+          phone: string
+          shop_name: string
+          source: string
+        }
+        Update: {
+          area?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          next_follow_up?: string | null
+          owner_name?: string
+          owner_staff?: string | null
+          phone?: string
+          shop_name?: string
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_leads_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_leads_owner_staff_fkey"
+            columns: ["owner_staff"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       shop_location_log: {
         Row: {
           action: string
@@ -7775,6 +7909,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      admin_do_not_contact: { Args: { p_lead: string; p_on: boolean; p_shop: string }; Returns: undefined }
       admin_end_temp: {
         Args: { p_reason: string; p_shop: string }
         Returns: undefined
@@ -7796,6 +7931,11 @@ export type Database = {
         Returns: undefined
       }
       admin_install_counts: { Args: { p_from: string; p_to: string }; Returns: Json }
+      admin_lead_note_add: { Args: { p_body: string; p_kind: string; p_lead: string; p_next?: string; p_outcome: string }; Returns: string }
+      admin_lead_notes: { Args: { p_lead: string }; Returns: Json }
+      admin_leads: { Args: { p_due?: boolean; p_owner?: string; p_q?: string; p_stage?: string }; Returns: Json }
+      admin_leads_assign: { Args: { p_leads: string[]; p_owner: string }; Returns: number }
+      admin_leads_import: { Args: { p_owner?: string; p_rows: Json; p_save?: boolean; p_source: string }; Returns: Json }
       admin_otp_usage: { Args: { p_from: string; p_to: string }; Returns: Json }
       admin_period_close: {
         Args: { p_month: string; p_note?: string }
@@ -7941,6 +8081,9 @@ export type Database = {
         }
         Returns: Json
       }
+      lead_audit: { Args: { p_action: string; p_after: Json; p_table: string; p_target: string }; Returns: undefined }
+      lead_guard: { Args: { p_owner?: string }; Returns: undefined }
+      lead_phone: { Args: { p: string }; Returns: string }
       promotion_panel: { Args: { p_shop?: string; p_payments?: boolean }; Returns: Json }
       promotion_review: { Args: { p_order: string; p_action: string; p_reason?: string }; Returns: undefined }
       promotion_receipt: { Args: { p_order: string }; Returns: Json }
