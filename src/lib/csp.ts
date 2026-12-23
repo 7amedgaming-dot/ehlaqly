@@ -32,6 +32,8 @@ const META_BEACON = 'https://www.facebook.com';
 // the pixel's Conversions API gateway and its fallback («openbridge» in signals/config/<pixel id>). Exact hosts:
 // anyone can get a name under on.aws or cloud.run. They change if the gateway is set up again in Events Manager.
 const META_GATEWAY = ['https://8b-ffbbe167ddcc42afb5f860276d91024e.ecs.us-west-2.on.aws', 'https://vwdb33u4tj1q.cloud.run'];
+// not a web address: inside the Facebook / Instagram app browser the pixel reads the ad's click id from properties://browser/…
+const META_IN_APP = 'properties:';
 
 /** The origin of an http(s) URL, without user info, path or key; null when unset or not http(s). */
 function originOf(url: string | undefined): string | null {
@@ -57,7 +59,7 @@ export function cspReportOnly(env: CspEnv): string {
     // the pixel script also loads an image from its own host (reported live on 2026-12-22)
     ['img-src', ["'self'", 'data:', 'blob:', db, MAP_TILES, meta && META_SCRIPT, meta && META_BEACON]],
     ['font-src', ["'self'", 'data:']],
-    ['connect-src', ["'self'", db, socket, sentry, MAP_TILES, meta && META_SCRIPT, meta && META_BEACON, ...(meta ? META_GATEWAY : [])]],
+    ['connect-src', ["'self'", db, socket, sentry, MAP_TILES, meta && META_SCRIPT, meta && META_BEACON, ...(meta ? [...META_GATEWAY, META_IN_APP] : [])]],
     ['worker-src', ["'self'", 'blob:']],
     ['child-src', ["'self'", 'blob:']],
     ['frame-src', ["'self'"]],
