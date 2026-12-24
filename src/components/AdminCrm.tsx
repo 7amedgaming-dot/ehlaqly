@@ -4,7 +4,7 @@
 // WhatsApp templates open a chat with the text ready; nothing is sent automatically.
 import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { call } from '@/lib/sb';
+import { call, sb } from '@/lib/sb';
 import { uiLocale } from '@/lib/i18n';
 import { bookingWhatsApp } from '@/lib/phone';
 import { useT } from '@/lib/prefs-context';
@@ -43,6 +43,12 @@ export default function AdminCrm({ canEdit, canAssist = false }: { canEdit: bool
   const load = useCallback(() => call<NonNullable<typeof data>>('admin_crm', { p_stage: stage || null, p_owner: mine, p_due: due, p_q: q.trim() || null })
     .then((d) => { setData(d); setErr(null); }).catch((e) => setErr((e as Error).message)), [stage, mine, due, q]);
   useEffect(() => { const h = setTimeout(() => void load(), 250); return () => clearTimeout(h); }, [load]);
+  // Shop id → has a photo. A team member who is not an admin can read only the shops customers see: the rest are unknown, not «no photo».
+  const [photos, setPhotos] = useState<Map<string, boolean> | null>(null);
+  const [noPhoto, setNoPhoto] = useState(false);
+  useEffect(() => { void sb().from('shops').select('id, photos').is('deleted_at', null).limit(1000).then(({ data: rows }) => {
+    if (rows) setPhotos(new Map((rows as { id: string; photos: string[] | null }[]).map((s) => [s.id, !!s.photos?.length])));
+  }); }, []);
   const stageName = (k: string) => t(CRM_STAGES.find(([s]) => s === k)?.[1] ?? k);
   const card = (r: Row) => (
     <button key={r.id} type="button" className="crm-card" onClick={() => setOpen(r)}>
@@ -53,7 +59,10 @@ export default function AdminCrm({ canEdit, canAssist = false }: { canEdit: bool
       {r.last_note && <span className="small muted crm-last">{t(CRM_KINDS[r.last_note.kind])}{r.last_note.outcome ? ` · ${t(CRM_OUTCOMES[r.last_note.outcome])}` : ''}: {r.last_note.body}</span>}
     </button>
   );
-  const items = data?.items ?? [];
+  const all = data?.items ?? [];
+  const bare = all.filter((r) => photos?.get(r.id) === false);
+  const unknown = photos ? all.filter((r) => !photos.has(r.id)).length : 0;
+  const items = noPhoto ? bare : all;
   // Only shops still on screen count as ticked: a new filter must not assign hidden ones.
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const chosen = items.filter((r) => picked.has(r.id)).map((r) => r.id);
@@ -91,6 +100,7 @@ export default function AdminCrm({ canEdit, canAssist = false }: { canEdit: bool
       <div className="row wrap gap-2">
         <input className="input sm" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('دوّر باسم المحل أو صاحبه')} aria-label={t('دوّر باسم المحل أو صاحبه')} />
         <button type="button" className={`chip${due ? ' on' : ''}`} aria-pressed={due} onClick={() => setDue(!due)}><Icon name="bell" size={14} />{t('متابعات النهارده')} ({data?.due ?? 0})</button>
+        {photos && <button type="button" className={`chip${noPhoto ? ' on' : ''}`} aria-pressed={noPhoto} onClick={() => setNoPhoto(!noPhoto)}><Icon name="camera" size={14} />{t('من غير صورة')} ({bare.length})</button>}
         <select className="input sm" aria-label={t('المسؤول')} value={mine ?? ''} onChange={(e) => setMine(e.target.value || null)}>
           <option value="">{t('كل الفريق')}</option>{staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
         {view === 'table' && <select className="input sm" aria-label={t('المرحلة')} value={stage} onChange={(e) => setStage(e.target.value)}>
@@ -103,6 +113,7 @@ export default function AdminCrm({ canEdit, canAssist = false }: { canEdit: bool
         {canAssist && <a className="btn sm ghost" href="#shops"><Icon name="plus" size={16} />{t('ضيف محل لحلاق')}</a>}
       </div>
       {err && <p className="err">{err}</p>}
+      {noPhoto && unknown > 0 && <p className="small muted">{t('{n} محل مش ظاهر للزباين، وصلاحيتك مش بتوضّح صوره، فمش محسوب هنا.', { n: unknown.toLocaleString(uiLocale()) })}</p>}
       {done && <p className="note ok" role="status"><span>{done}</span></p>}
       {canEdit && view === 'table' && chosen.length > 0 && <div className="row wrap gap-2" role="group" aria-label={t('تعيين مسؤول')}>
         <b className="small">{t('{n} محل مختار', { n: chosen.length.toLocaleString(uiLocale()) })}</b>
