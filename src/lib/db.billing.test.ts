@@ -14771,3 +14771,105 @@ describe('subscription report (Admin 4.0, 4.6ب)', () => {
     } finally { await db.query('rollback'); }
   });
 });
+
+describe('shop health score (Admin 4.0, 4.5أ)', { timeout: 20_000 }, () => {
+  const CUST = '00000000-0000-0000-0000-0000000e4501', OWN = '00000000-0000-0000-0000-0000000e4502';
+  type Item = { id: string; score: number | null; band: string; reasons: { key: string; n: number | null; lost: number }[] };
+  const BASE = { activity: 20, regular: 15, reply: 15, profile: 15, volume: 10, rating: 10, plan: 10, complaints: 5 };
+  let id = '';
+  const all = async () => (await one<{ r: { weights: Record<string, number>; can_edit: boolean; items: Item[] } }>('select admin_shop_health() as r'))!.r;
+  const mine = async () => (await all()).items.find((x) => x.id === id);
+  const refused = async (sql: string, args: unknown[] = []) => { await db.query('savepoint s'); const m = await fails(sql, args); await db.query('rollback to s'); return m; };
+  // one accepted booking a day, from `from` days ago back to `to`
+  const worked = (from: number, to: number) => db.query(`insert into tickets (shop_id, name, services, duration_min, price, status, source, created_at, confirmed_at)
+    select $1, 'x', array['hair'], 20, 80, 'done', 'app', now() - make_interval(days => d), now() from generate_series($2::int, $3::int) d`, [id, from, to]);
+  const plan = (status: string, trial: string | null, end: string | null) => db.query(`insert into subscriptions (shop_id, plan, cycle, status, trial_ends_at, period_end)
+    values ($1, 'start', 'month', $2, now() + $3::interval, now() + $4::interval) on conflict (shop_id) do update set status = excluded.status,
+    trial_ends_at = excluded.trial_ends_at, period_end = excluded.period_end, trial_offer_ends_at = null`, [id, status, trial, end]);
+  beforeEach(async () => {
+    await as(null); await db.query('begin');
+    await db.query('insert into auth.users (id) values ($1), ($2)', [CUST, OWN]);
+    await db.query('insert into profiles (id) values ($1) on conflict do nothing', [CUST]);
+    await as(OWN);
+    id = (await one<{ id: string }>(`select register_owner('صاحب صحة', '01066004501', 'صالون الصحة', 'الهرم', 29.99, 31.15, '', array['مالك'], '{"hair":80}'::jsonb) as id`))!.id;
+    await as(null);
+    await db.query(`update shops set is_verified = true, approval_status = null, admin_hidden = false, admin_suspended = false, created_at = now() - interval '60 days',
+      photos = array['a.jpg'], governorate = (select code from eg_governorates limit 1), location_status = 'verified' where id = $1`, [id]);
+    await db.query(`insert into shop_hours (shop_id, dow) values ($1, 1) on conflict (shop_id, dow) do update set closed = false`, [id]);
+    await plan('active', null, '25 days');
+    await as(ADMIN);
+  });
+  afterEach(async () => { await db.query('rollback'); await as(ADMIN); });
+
+  it('only the right team members read it or change the weights, and the weights add up to 100', async () => {
+    expect(await all()).toMatchObject({ weights: BASE, can_edit: true });
+    for (const bad of [{ ...BASE, reply: 16 }, { ...BASE, reply: null }, { ...BASE, x: 0 }, { reply: 100 }, { ...BASE, reply: -5, plan: 30 }, { ...BASE, reply: 14.5, plan: 10.5 }])
+      expect(await refused('select admin_shop_health_save($1)', [JSON.stringify(bad)])).not.toBe('');
+    await db.query('select admin_shop_health_save($1)', [JSON.stringify({ ...BASE, reply: 20, complaints: 0 })]);
+    expect((await all()).weights).toEqual({ ...BASE, reply: 20, complaints: 0 });
+    await as(OWN);
+    expect(await refused('select admin_shop_health()')).toMatch(/مش مسموح/);
+    expect(await refused('select admin_shop_health_save($1)', [JSON.stringify(BASE)])).toMatch(/مش مسموح/);
+    const can = (fn: string) => one("select has_function_privilege('anon', $1, 'execute') as a, has_function_privilege('authenticated', $1, 'execute') as b", [fn]);
+    for (const fn of ['admin_shop_health()', 'admin_shop_health_save(jsonb)']) expect(await can(fn)).toEqual({ a: false, b: true });
+    expect(await can('shop_health_weights()')).toEqual({ a: false, b: false });
+  });
+
+  it('a busy, complete, paying shop gets 100; a part without data is left out, not zero', async () => {
+    await worked(0, 29);
+    expect(await mine()).toMatchObject({ score: 100, band: 'great', reasons: [] });   // no reviews: their 10 points went to the rest
+    await db.query('savepoint r');
+    await db.query(`insert into reviews (ticket_id, shop_id, customer_id, stars) select id, shop_id, $2, 3 from tickets where shop_id = $1 limit 2`, [id, CUST]);
+    expect(await mine()).toMatchObject({ score: 100 });   // two reviews are too few
+    await db.query(`insert into reviews (ticket_id, shop_id, customer_id, stars) select t.id, t.shop_id, $2, 3 from tickets t where t.shop_id = $1 and not exists (select 1 from reviews r where r.ticket_id = t.id) limit 1`, [id, CUST]);
+    expect(await mine()).toMatchObject({ score: 90, reasons: [{ key: 'rating', lost: 10 }] });
+    await db.query('rollback to r');
+    await db.query(`update shops set photos = '{}' where id = $1`, [id]);
+    expect(await mine()).toMatchObject({ score: 94, reasons: [{ key: 'photos', lost: 6 }] });   // 5 of the 90 that count
+  });
+
+  it('counts unanswered requests, open support requests and the free period, with the reasons', async () => {
+    await worked(0, 29);
+    const ask = (status: string, count: number, proposed = 'null') => db.query(`insert into tickets (shop_id, customer_id, name, services, duration_min, price, status, source, group_id, created_at, proposed_at)
+      select $1, $2, 'x', array['hair'], 20, 80, $3, 'app', gen_random_uuid(), now() - interval '1 hour', ${proposed} from generate_series(1, $4::int)`, [id, CUST, status, count]);
+    await ask('expired', 10); await ask('rejected', 10); await ask('expired', 10, 'now()');   // 10 missed of 60
+    await db.query(`insert into support_tickets (requester, category, subject, request_key) values ($1, 'other', 'مشكلة', gen_random_uuid())`, [OWN]);
+    await plan('trial', '20 days', null);
+    const r = (await mine())!;
+    expect(r.reasons).toEqual([{ key: 'plan_trial', n: null, lost: 3 }, { key: 'reply', n: 10, lost: 3 }, { key: 'complaints', n: 1, lost: 2 }]);
+    expect(r.score).toBe(92);   // 90 - 2.5 - 3 - 2 = 82.5 of 90
+  });
+
+  it('follows the approved steps for the last activity, and a request the shop did not take is not activity', async () => {
+    const lost = async () => (await mine())!.reasons.find((x) => x.key === 'activity');
+    for (const [ago, points] of [[3, 0], [4, 5], [7, 5], [8, 12], [14, 12], [15, 17], [30, 17]]) {
+      await db.query('delete from tickets where shop_id = $1', [id]); await worked(ago, ago);
+      // no reviews: 90 points count
+      expect((await lost())?.lost ?? 0).toBe(Math.round(points * 100 / 90));
+    }
+    await db.query('delete from tickets where shop_id = $1', [id]);
+    await db.query(`insert into tickets (shop_id, customer_id, name, services, duration_min, price, status, source, created_at) values ($1, $2, 'x', array['hair'], 20, 80, 'expired', 'app', now())`, [id, CUST]);
+    expect(await mine()).toMatchObject({ band: 'inactive' });
+    expect(await lost()).toMatchObject({ n: null });
+  });
+
+  it('a weak shop near its end may cancel, unless the next period is paid; a new, hidden or test shop is not scored', async () => {
+    await plan('active', null, '5 days');
+    expect(await mine()).toMatchObject({ band: 'risk' });
+    await db.query('savepoint paid');
+    const inv = (await one<{ id: string }>(`insert into invoices (shop_id, plan, cycle, usd, egp, egp_per_usd, rate_date, provider, status, settled_at, period_start, period_end)
+      values ($1, 'start', 'month', 10, 500, 50, now(), 'cash', 'paid', now(), now() + interval '5 days', now() + interval '35 days') returning id`, [id]))!.id;
+    await db.query('update subscriptions set next_plan_invoice = $2 where shop_id = $1', [id, inv]);
+    expect(await mine()).toMatchObject({ band: 'inactive' });
+    await db.query('rollback to paid');
+    await worked(0, 29);
+    expect(await mine()).toMatchObject({ band: 'great' });
+    await db.query(`update shops set created_at = now() - interval '5 days' where id = $1`, [id]);
+    expect(await mine()).toMatchObject({ band: 'new', score: null, reasons: [] });
+    await db.query('update shops set admin_hidden = true where id = $1', [id]);
+    expect(await mine()).toBeUndefined();
+    await db.query('update shops set admin_hidden = false where id = $1', [id]);
+    await db.query(`update profiles set phone = '01599994501' where id = $1`, [OWN]);
+    expect(await mine()).toBeUndefined();
+  });
+});
