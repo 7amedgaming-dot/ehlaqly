@@ -47,7 +47,6 @@ export const EN: Record<string, string> = {
   'تحميل APK': "APK downloads",
   'تثبيت PWA': "PWA installs",
   'أكواد التأكيد': "Verification codes",
-  'نسبة الإلغاء': "Cancelled",
   'اتحل': "Resolved",
   'مستني أول رد': "Waiting for a first reply",
   'اتخدموا': "Served",
