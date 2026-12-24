@@ -14523,4 +14523,18 @@ describe('shop rules, watching only (V4 2.6, AC-04, shop_rules_watch.sql)', { ti
     expect(await one('select count(*)::int as n, min(lifted_how) as how from shop_freezes where shop_id = $1', [shop])).toEqual({ n: 1, how: 'owner' });
     expect(await told()).toEqual([WARN_Q, FROZE]);
   });
+
+  it('the shop page shows the last day the owner or the team used the app, unknown days stay unknown, and a freeze is named', async () => {
+    type D = { last_use: { day: string | null; ago: number | null; since: string | null }; frozen_at: string | null };
+    const detail = async () => (await one<{ r: D }>('select admin_shop_detail($1) as r', [shop]))!.r;
+    expect((await detail()).last_use).toEqual({ day: null, ago: null, since: null });
+    await db.query(`insert into activity_days values ($1, ${CAIRO_TODAY} - 3)`, [CUST]);   // a customer is not the shop
+    expect(await detail()).toMatchObject({ last_use: { day: null, ago: null }, frozen_at: null });
+    await used(9); expect((await detail()).last_use.ago).toBe(9);
+    await db.query('insert into chairs (shop_id, position, barber_name, profile_id) values ($1, 97, $2, $3)', [shop, 'ac02', CUST]);
+    expect((await detail()).last_use.ago).toBe(3);
+    await db.query(`insert into shop_freezes (shop_id, kind, evidence, rules) values ($1, 'quiet', '{}', '{}')`, [shop]);
+    expect((await detail()).frozen_at).not.toBeNull();
+    await as(OWNER); expect(await refused('select admin_shop_detail($1)', [shop])).toMatch(/مش مسموح/);
+  });
 });

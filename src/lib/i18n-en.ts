@@ -4804,4 +4804,6 @@ export const EN: Record<string, string> = {
   'المحل ده مش متجمد.': 'This shop is not frozen.',
   'المحل محتاج مراجعة من إدارة احلقلي الأول.': 'The Ehlaqly team must review the shop first.',
   'اكتب كلامك من 3 لـ 500 حرف.': 'Write 3 to 500 characters.',
+  'آخر استخدام للتطبيق': 'Last used the app',
+  'مش معروف. بنسجّل من {day}': 'Unknown. Recorded since {day}',
 };
