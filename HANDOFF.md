@@ -44,7 +44,7 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 | Issue #368 | Subscription V2 catalog and checkout readiness plus explicit commercial approval. |
 | R9.5 / R26.3 | Owner access to Google/Supabase identity settings and admin MFA enrollment. |
 | R27.8 / R30.1 / R31.2 | Staging acceptance, backup/restore and rollback readiness, and owner release approval. |
-| L03-23: password sign-ins all reach Supabase from the server IP (burst of 30) | Owner approval to turn on Supabase «IP address forwarding» and send `Sb-Forwarded-For` with the secret key. Leaked-password protection is still off. The dashboard opens from Vercel → Storage → `ehlaqly` → «Open in Supabase». |
+| L03-23: `SUPABASE_SECRET_KEY` on Railway (production) | The owner adds it (Supabase → Settings → API Keys → secret key). Forwarding is on and the code is in #831; until the key is there, all password sign-ins share one limit (burst of 30). Leaked-password protection is still off. The Supabase dashboard opens from Vercel → Storage → `ehlaqly` → «Open in Supabase». |
 | Enforcing CSP | About a week from 2026-12-22 of `csp report-only:` lines in the Railway logs reviewed. Nonce CSP stays deferred. |
 | Admin Dashboard 3.0 A3.6 / A3.7 | Owner money rules. |
 | Barber Smart Home F | Signed-in and device acceptance ([plan](docs/archive/BARBER_SMART_HOME_PLAN.md)). |

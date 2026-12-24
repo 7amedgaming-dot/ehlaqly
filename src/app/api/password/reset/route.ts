@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
   try { uid = await phoneOwner(phone); } catch { return dbDown('reset'); }
   if (!uid) return Response.json({ error: 'الكود مش مظبوط.', code: true }, { status: 400 });
 
-  const s = await setPasswordAndSignIn(uid, (await signInEmailOf(uid)) ?? phoneLogin(phone), password);   // old sessions end
+  const s = await setPasswordAndSignIn(uid, (await signInEmailOf(uid)) ?? phoneLogin(phone), password, clientIp(req.headers));   // old sessions end
   if (s === 'failed') { console.error('reset: update failed'); return Response.json({ error: 'مقدرناش نغيّر كلمة السر. جرّب تاني.' }, { status: 502 }); }
   await mergeGuests(profilePhone(phone), uid);
   const mark = await admin().from('profiles').update({ phone_verified: true }).eq('id', uid);

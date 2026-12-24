@@ -41,7 +41,7 @@ export async function POST(req: Request) {
     if (owner) login = (await signInEmailOf(owner)) ?? login;
   }
 
-  const r = await passwordGrant(login, password);
+  const r = await passwordGrant(login, password, ip);
   if (r === 'unconfirmed') return Response.json({ error: 'لازم تأكد إيميلك الأول بالكود اللي اتبعتلك.', unconfirmed: true }, { status: 403 });
   if (r === 'wrong') return Response.json({ error: body.email !== undefined ? 'الإيميل أو كلمة السر مش مظبوطين.' : WRONG }, { status: 400 });
   if (r === 'down') return Response.json({ error: 'مقدرناش ندخلك دلوقتي. جرّب تاني.' }, { status: 502 });

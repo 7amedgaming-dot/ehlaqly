@@ -1,4 +1,5 @@
 import 'server-only';
+import { isIP } from 'node:net';
 import { phoneLogin, profilePhone } from '@/lib/phone';
 import { admin } from './otp';
 
@@ -87,13 +88,29 @@ export async function clearUnfinished(uid: string): Promise<boolean> {
 
 type Tokens = { access_token: string; refresh_token: string };
 
-/** Password grant. 'unconfirmed' = right password but the e-mail still needs its code. */
-export async function passwordGrant(email: string, password: string): Promise<Tokens | 'wrong' | 'unconfirmed' | 'down'> {
+/**
+ * The password request to Supabase Auth. Its limit is per address and this server has one address, so the person's
+ * own is passed on (L03-23); Supabase only accepts that with a secret key. Without the key, or if it is refused, the
+ * plain request is sent: a wrong key must never stop everybody signing in.
+ */
+export async function passwordToken(url: string, anon: string, email: string, password: string, ip?: string): Promise<Response> {
+  const send = (headers: Record<string, string>) => fetch(`${url}/auth/v1/token?grant_type=password`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify({ email, password }),
+  });
+  const secret = process.env.SUPABASE_SECRET_KEY;
+  if (secret && ip && isIP(ip)) {
+    const r = await send({ apikey: secret, 'Sb-Forwarded-For': ip });
+    if (r.status !== 401 && r.status !== 403) return r;
+    console.error('sign-in: SUPABASE_SECRET_KEY refused', r.status);
+  }
+  return send({ apikey: anon });
+}
+
+/** Password grant. 'unconfirmed' = right password but the e-mail still needs its code. `ip` = the person's address. */
+export async function passwordGrant(email: string, password: string, ip?: string): Promise<Tokens | 'wrong' | 'unconfirmed' | 'down'> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !anon) return 'down';
-  const r = await fetch(`${url}/auth/v1/token?grant_type=password`, {
-    method: 'POST', headers: { apikey: anon, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }),
-  }).catch(() => null);
+  const r = await passwordToken(url, anon, email, password, ip).catch(() => null);
   if (!r) return 'down';
   if (r.ok) { const j = (await r.json()) as Tokens; return { access_token: j.access_token, refresh_token: j.refresh_token }; }
   const j = (await r.json().catch(() => ({}))) as { error_code?: string; code?: string; msg?: string; error_description?: string };
@@ -156,10 +173,10 @@ async function endOtherSessions(accessToken: string): Promise<boolean> {
  * Sets a new password and ends every session the account had (a stolen session stops working).
  * Returns a fresh session for this device, or null if signing in again failed.
  */
-export async function setPasswordAndSignIn(uid: string, login: string, password: string): Promise<Tokens | 'failed' | null> {
+export async function setPasswordAndSignIn(uid: string, login: string, password: string, ip?: string): Promise<Tokens | 'failed' | null> {
   const { error } = await admin().auth.admin.updateUserById(uid, { password });
   if (error) return 'failed';
-  const s = await passwordGrant(login, password);
+  const s = await passwordGrant(login, password, ip);
   if (typeof s === 'string') return null;
   await endOtherSessions(s.access_token);
   return s;
