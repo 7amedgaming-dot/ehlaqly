@@ -14207,7 +14207,7 @@ describe('the team finishes a waiting shop for its owner (V4 6.1, shop_draft_set
   });
 });
 
-describe('shop rules, watching only (V4 2.6, AC-04, shop_rules_watch.sql)', () => {
+describe('shop rules, watching only (V4 2.6, AC-04, shop_rules_watch.sql)', { timeout: 20_000 }, () => {
   const SUPPORT = '00000000-0000-0000-0000-0000000e2601', CUST = '00000000-0000-0000-0000-0000000e2602';
   type Hit = { shop_id: string; kind: string; freeze: boolean; days?: number; asked?: number; missed?: number; pct?: number };
   type Data = { rules: Record<string, number>; can_edit: boolean; can_exempt: boolean; items: Hit[]; exempt: { shop_id: string }[]; log: (Hit & { ended_at: string | null })[] };
@@ -14377,5 +14377,53 @@ describe('shop rules, watching only (V4 2.6, AC-04, shop_rules_watch.sql)', () =
     await run(); await on(true); await run();
     expect(await state()).toMatchObject({ frozen: false });
     expect(await told()).toEqual([WARN_Q, FROZE, WARN_Q]);
+  });
+
+  // AC-07
+  it('watched for weeks, then turned on: the owner and the team read the numbers of today, not of the day the limit was reached', async () => {
+    await start(); await used(14); await run();
+    await db.query('delete from activity_days'); await used(40);   // 26 days later
+    await run(); await on(true); await run();
+    const body = async () => (await one<{ body: string }>('select body from notifications where user_id = $1 and shop_id = $2 order by id limit 1', [OWNER, shop]))!.body;
+    expect(await body()).toContain('من 40 يوم');
+    await later(72); await run();
+    expect(await home()).toMatchObject({ freeze: { kind: 'quiet', days: 40 } });
+    await start(); await db.query('delete from activity_days'); await used(0);
+    await asked('expired', 10); await on(false); await run(); await asked('expired', 5); await on(true); await run();
+    expect(await body()).toContain('15 من 15 طلب');
+  });
+
+  it('a warned shop that comes back is never frozen, and an answer in time is enough', async () => {
+    await start(); await used(40); await on(true); await run(); await later(500);
+    await used(0);   // the app was opened again
+    await run(); expect(await state()).toMatchObject({ frozen: false });
+    await asked('expired', 10); await run(); await later(500);
+    await asked('rejected', 16);   // 10 of 26 is under 40%
+    await run(); expect(await state()).toMatchObject({ frozen: false });
+    expect(await told()).toEqual([WARN_Q, WARN_R]);
+    expect((await read()).log.filter((x) => x.shop_id === shop && !x.ended_at)).toEqual([]);
+  });
+
+  it('a freeze stays on one shop: the branch of the same owner, its staff and other owners', async () => {
+    await start(); await used(0); await asked('expired', 10); await on(true); await run(); await later(48);
+    await db.query(`update tickets set created_at = now() - interval '3 days' where shop_id = $1`, [shop]); await asked('expired', 3);
+    const branch = (await one<{ id: string }>(`insert into shops (owner_id, name, slug, lat, lng, invite_code, main_shop_id) select owner_id, 'ac07', 'ac07-branch', lat, lng, 'ac07branch', id from shops where id = $1 returning id`, [shop]))!.id;
+    await run();
+    expect(await one('select shop_frozen($1) as main, shop_frozen($2) as branch', [shop, branch])).toEqual({ main: true, branch: false });
+    await db.query('insert into chairs (shop_id, position, barber_name, profile_id, role) values ($1, 97, $2, $3, $4)', [shop, 'ac07', CUST, 'manager']);
+    await as(CUST);   // a manager works on, but does not decide about the freeze
+    expect((await one<{ r: { hidden_reasons: string[]; freeze: unknown } }>('select shop_home_status($1) as r', [shop]))!.r).toMatchObject({ hidden_reasons: ['frozen'], freeze: null });
+    expect(await refused('select shop_freeze_lift($1)', [shop])).not.toBe('');
+    expect(await refused(`select shop_freeze_appeal($1, 'من المدير')`, [shop])).not.toBe('');
+    await as(OWNER); await db.query('select shop_freeze_lift($1)', [branch]);   // not frozen: nothing happens
+    await as(ADMIN); expect(await state()).toMatchObject({ frozen: true });
+  });
+
+  it('the same press twice changes nothing more', async () => {
+    await start(); await used(40); await on(true); await on(true); await run(); await later(72); await run();
+    await as(OWNER); await db.query('select shop_freeze_lift($1)', [shop]); await db.query('select shop_freeze_lift($1)', [shop]); await as(ADMIN);
+    await on(false); await on(false);
+    expect(await one('select count(*)::int as n, min(lifted_how) as how from shop_freezes where shop_id = $1', [shop])).toEqual({ n: 1, how: 'owner' });
+    expect(await told()).toEqual([WARN_Q, FROZE]);
   });
 });
