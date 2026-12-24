@@ -13,6 +13,8 @@ export type PrefsValue = {
   appearanceLocked?: boolean;
   /** احلقلي's maintenance message while that switch is on (read with the look, in one app_flags call). */
   maintenance?: string | null;
+  /** The Ehlaqly AI switches that are on for this account (`ai_admin`, `ai_barber`, `ai_customer`). */
+  ai?: string[];
   /** Changes some settings: applied at once, saved on this device and (signed in) to the account. */
   setPrefs: (patch: Partial<Prefs>) => void;
   /** Saved to the account? null = not signed in. */

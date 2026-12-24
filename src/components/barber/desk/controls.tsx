@@ -12,6 +12,7 @@ import { type ShopIdentity } from '@/components/barber/ShopContact';
 import { fixInShopData, hiddenMessage } from '@/components/barber/shop-approval';
 import { subBanner, subBannerText, type HomeStatus } from '@/components/barber/home-lib';
 import ShopReview from '@/components/barber/ShopReview';
+import ShopFreeze from '@/components/barber/ShopFreeze';
 import { askConfirm } from '@/components/Dialogs';
 import { useLoyaltyText, type LoyaltyRule } from '@/components/LoyaltyCard';
 import { type MyShop, type OpenItems } from './types';
@@ -159,7 +160,8 @@ export function ShopHead({ shop, act, onPlan, identity, home, onEdit, onReview }
       {!review && home && !home.visible && (
         <div className="note warn" role="status"><Icon name="eyeOff" size={18} />
           <span className="grid gap-1"><b>{t('المحل مش ظاهر للزباين دلوقتي:')}</b>
-            {reasons.map((r) => <span key={r}>• {t(hiddenMessage(r))}</span>)}</span>
+            {reasons.map((r) => <span key={r}>• {t(hiddenMessage(r))}</span>)}
+            {home.freeze && <ShopFreeze shop={shop.id} freeze={home.freeze} act={act} onDone={onReview} />}</span>
           {shop.owner && reasons.some(fixInShopData) && <button type="button" className="link-btn" onClick={onEdit}>{t('بيانات المحل')}</button>}
         </div>
       )}
