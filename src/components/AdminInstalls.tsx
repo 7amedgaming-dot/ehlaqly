@@ -1,13 +1,11 @@
 'use client';
 // V4 3.1: presses on Google Play links, APK downloads and browser installs of the period (admin_install_counts).
 // Hidden when the numbers can't be read, so it also stays hidden before the migration is applied.
-import { useEffect, useState } from 'react';
 import { useT } from '@/lib/prefs-context';
 import { uiLocale } from '@/lib/i18n';
-import { call } from '@/lib/sb';
 
 type Row = { kind: string; device: string; n: number };
-type Counts = { since: string | null; rows: Row[] };
+export type InstallCounts = { since: string | null; rows: Row[] };
 const KINDS = [
   { key: 'play_open', label: 'ضغطة على لينك Google Play' }, { key: 'apk_download', label: 'ضغطة تحميل ملف APK' },
   { key: 'pwa_installed', label: 'تثبيت من المتصفح' },
@@ -15,19 +13,12 @@ const KINDS = [
 const DEVICE: Record<string, string> = { android: 'أندرويد', iphone: 'آيفون', computer: 'كمبيوتر' };
 const n = (x: number) => x.toLocaleString(uiLocale());
 
-export default function AdminInstalls({ from, to }: { from: string; to: string }) {
+export default function AdminInstalls({ from, to, counts }: { from: string; to: string; counts: InstallCounts | null | undefined }) {
   const t = useT();
-  const [counts, setCounts] = useState<Counts | null>(null);
-  useEffect(() => {
-    let active = true;
-    void call<Counts>('admin_install_counts', { p_from: from, p_to: to })
-      .then((r) => { if (active) setCounts(Array.isArray(r?.rows) ? r : null); }).catch(() => { if (active) setCounts(null); });
-    return () => { active = false; };
-  }, [from, to]);
   if (!counts) return null;
   const counted = !!counts.since && to >= counts.since;   // before the first count the number is unknown, not zero
   return (
-    <section className="card grid gap-2" aria-label={t('تحميل التطبيق')}>
+    <section id="admin-installs" className="card grid gap-2" aria-label={t('تحميل التطبيق')}>
       <b>{t('تحميل التطبيق')}</b>
       {(!counts.since || from < counts.since) && <small className="muted">{counts.since
         ? t('العد بدأ يوم {day}. اللي قبله غير متاح.', { day: new Date(`${counts.since}T12:00:00Z`).toLocaleDateString(uiLocale(), { dateStyle: 'medium' }) })

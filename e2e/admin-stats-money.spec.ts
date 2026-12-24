@@ -79,7 +79,7 @@ test('admin home splits platform money from shop sales and labels the chart', as
   await expect(page.getByText(/Invalid Date/)).toHaveCount(0);
   await expect(page.getByText(/الحلاقة في البيت/)).toHaveCount(0);
   // A3.10 part 2: urgent tasks link to their tab, plan states, push health.
-  const tasks = page.getByRole('region', { name: 'مهام عاجلة' });
+  const tasks = page.getByRole('region', { name: 'قرارات النهارده' });
   await expect(tasks).toBeVisible();
   await expect(tasks.locator('[data-task="payments_waiting"]')).toContainText('٣');
   await expect(tasks.locator('[data-task="support_unanswered"]')).toHaveAttribute('href', '#help');
@@ -127,5 +127,5 @@ test('admin home splits platform money from shop sales and labels the chart', as
   await expect(page).toHaveURL(/#payments\?view=waiting$/);
   await page.getByRole('button', { name: 'لوحة المعلومات' }).click();
   await tasks.locator('[data-task="payments_waiting"]').click();
-  await expect(page).toHaveURL(/#payments$/);
+  await expect(page).toHaveURL(/#payments\?view=waiting$/);
 });
