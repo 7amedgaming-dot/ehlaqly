@@ -40,13 +40,17 @@ export default function ShopSetup({ shop, status, onOpen, onChange }: {
         <progress className={styles.progress} value={done} max={total} aria-labelledby="shop-setup-progress" />
       </div>
       <div className={styles.tiles}>
-        {SETUP_TASKS.map(({ key, label }) => (
-          <button type="button" className={`${styles.tile} ${status[key] ? styles.complete : styles.pending}`} key={key} onClick={() => onOpen(key)} data-setup-state={status[key] ? 'complete' : 'pending'}>
-            <span className={styles.icon}><Icon name={TASK_ICONS[key]} size={30} /></span>
-            <span className={styles.label}>{t(label)}</span>
-            <span className={styles.state}><Icon name={status[key] ? 'check' : 'plus'} size={16} />{status[key] ? t('الإعداد مكتمل') : t('كمّل الخطوة')}</span>
-          </button>
-        ))}
+        {SETUP_TASKS.map(({ key, label }) => {
+          const lead = key === 'photos' && !status.photos;   // most shops have no photo: until there is one, it is the big first step
+          return (
+            <button type="button" className={`${styles.tile} ${status[key] ? styles.complete : styles.pending} ${lead ? styles.lead : ''}`} key={key} onClick={() => onOpen(key)} data-setup-state={status[key] ? 'complete' : 'pending'}>
+              <span className={styles.icon}><Icon name={TASK_ICONS[key]} size={lead ? 40 : 30} /></span>
+              <span className={styles.label}>{t(label)}</span>
+              {lead && <span className={styles.why}>{t('الزبون بيشوف صورة المحل قبل ما يحجز. ابدأ بصورة واحدة واضحة.')}</span>}
+              <span className={styles.state}><Icon name={status[key] ? 'check' : 'plus'} size={16} />{status[key] ? t('الإعداد مكتمل') : lead ? t('ضيف صورة') : t('كمّل الخطوة')}</span>
+            </button>
+          );
+        })}
       </div>
       {error && <p className="err" role="alert">{t('مقدرناش نقفل القائمة. جرّب تاني.')}</p>}
     </section>
