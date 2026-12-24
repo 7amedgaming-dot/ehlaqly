@@ -48,6 +48,7 @@ for (const lang of ['ar', 'en'] as const) for (const width of [320, 1280]) {
     expect(asked.filter((x) => x === 'admin_activity').length).toBeLessThanOrEqual(2);   // shared with the section below (2: strict re-run)
     await box.locator('[data-overview="visitors"]').click();
     await expect(page.locator('#admin-visits')).toBeInViewport();
+    await expect(page.locator('#admin-visits [data-visits="visitors"]')).toBeVisible();   // the card opens its closed report
     await box.locator('[data-overview="sales"]').click();
     await expect(page).toHaveURL(/#crm\?view=sales$/);
   });
@@ -129,4 +130,42 @@ test('admin open now says when it is not available', async ({ context, page }) =
   const live = page.getByRole('region', { name: 'فاتح دلوقتي' });
   for (const k of ['customers', 'barbers', 'visitors']) await expect(live.locator(`[data-live="${k}"] b`)).toHaveText('غير متاح');
   await expect(live.locator('[data-live="hour"]')).toHaveCount(0);
+});
+
+// 4.1ج: reports open on demand; a closed one asks for nothing, and the choice (and the small sidebar) stays on the device.
+test('admin home reports open on demand and stay as they were left', async ({ context, page }) => {
+  const asked: string[] = [];
+  let broken = false;
+  await useFixture(context, 'admin', (name, route) => {
+    asked.push(name);
+    const args = route.request().postDataJSON() ?? {};
+    if (name === 'platform_me') return route.fulfill({ json: { role: 'support', perms: ['stats'], aal_ok: true } });
+    if (name === 'admin_stats') return route.fulfill({ json: stats(args.p_from, args.p_to) });
+    if (name === 'admin_ops_summary') return route.fulfill({ json: quiet });
+    if (name === 'admin_signup_sources') return route.fulfill({ json: [] });
+    if (name === 'admin_otp_usage' && broken) return route.fulfill({ status: 500, json: { message: 'x' } });
+    if (Object.hasOwn(adminReplies, name)) return route.fulfill({ json: adminReplies[name] });
+  });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openFixture(page, '/admin#home');
+  const codes = page.getByRole('region', { name: 'أكواد التحقق' }), signups = page.getByRole('region', { name: 'المحلات الجديدة جت منين' });
+  await expect(codes).toBeVisible();
+  for (const id of ['activity', 'signups', 'visits', 'installs', 'codes']) await expect(page.locator(`#admin-${id} details`)).not.toHaveAttribute('open');
+  expect(asked).not.toContain('admin_otp_usage');
+  expect(asked).not.toContain('admin_signup_sources');
+  await codes.locator('summary').focus();
+  await page.keyboard.press('Enter');
+  await expect(codes).toContainText('أكواد الموبايل');
+  await signups.locator('summary').click();
+  await expect(signups).toContainText('مفيش محلات جديدة في الفترة دي.');
+  await signups.locator('summary').click();
+  const nav = page.getByRole('navigation', { name: 'أقسام الإدارة' });
+  const wide = (await nav.boundingBox())!.width;
+  await nav.getByRole('button', { name: 'صغّر القايمة' }).click();
+  await expect.poll(async () => (await nav.boundingBox())!.width).toBeLessThan(wide / 2);
+  broken = true;
+  await page.reload();
+  await expect(codes).toContainText('الأرقام مش متاحة دلوقتي.');
+  await expect(page.locator('#admin-signups details')).not.toHaveAttribute('open');
+  await expect(nav.getByRole('button', { name: 'كبّر القايمة' })).toHaveAttribute('aria-pressed', 'true');
 });

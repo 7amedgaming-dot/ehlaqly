@@ -40,6 +40,7 @@ test('the admin reads activity with unknown numbers named', async ({ context, pa
   });
   await openFixture(page, '/admin');
   const card = page.getByRole('region', { name: 'النشاط والرجوع' });
+  await card.locator('summary').click();
   await expect(card.getByText('١٬٢٥٠')).toBeVisible();
   await expect(card.getByRole('listitem').filter({ hasText: 'من 14 يوم' })).toContainText('غير متاح');
   await expect(card.getByRole('listitem').filter({ hasText: 'بعد ٧ يوم' })).toContainText('غير متاح');

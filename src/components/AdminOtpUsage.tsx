@@ -1,7 +1,7 @@
 'use client';
 // V4 3.8: the period's sign-in codes, asked for / used / not sent (admin_otp_usage). Counts only, no numbers or addresses.
-// Hidden when the numbers can't be read, so it also stays hidden before the migration is applied.
 import { useEffect, useState } from 'react';
+import { ReportWait } from '@/components/AdminHomeReport';
 import { useT } from '@/lib/prefs-context';
 import { uiLocale } from '@/lib/i18n';
 import { call } from '@/lib/sb';
@@ -17,14 +17,15 @@ const sum = (rows: Row[], key: 'requested' | 'confirmed' | 'failed') => rows.red
 
 export default function AdminOtpUsage({ from, to }: { from: string; to: string }) {
   const t = useT();
-  const [usage, setUsage] = useState<Usage | null>(null);
+  const [usage, setUsage] = useState<Usage | null | undefined>();   // undefined = loading, null = could not be read
   useEffect(() => {
     let active = true;
+    setUsage(undefined);
     void call<Usage>('admin_otp_usage', { p_from: from, p_to: to })
       .then((r) => { if (active) setUsage(Array.isArray(r?.rows) ? r : null); }).catch(() => { if (active) setUsage(null); });
     return () => { active = false; };
   }, [from, to]);
-  if (!usage) return null;
+  if (!usage) return <ReportWait failed={usage === null} />;
   const line = (rows: Row[]) => {
     const asked = sum(rows, 'requested'), used = sum(rows, 'confirmed');
     return t('{asked} اتطلب، {used} اتأكد ({pct}%)، {failed} ما اتبعتش',
@@ -32,8 +33,7 @@ export default function AdminOtpUsage({ from, to }: { from: string; to: string }
   };
   const mail = (r: Row) => r.purpose.startsWith('email_');
   return (
-    <section className="card grid gap-2" aria-label={t('أكواد التحقق')}>
-      <b>{t('أكواد التحقق')}</b>
+    <div className="grid gap-2">
       <small className="muted">{t('اللي يطلب الكود مرتين بيتحسب مرتين. «ما اتبعتش» يعني خدمة الرسايل رفضت الكود.')}</small>
       {(!usage.since || from < usage.since) && <small className="muted">{usage.since
         ? t('العد بدأ يوم {day}. اللي قبله غير متاح.', { day: new Date(`${usage.since}T12:00:00Z`).toLocaleDateString(uiLocale(), { dateStyle: 'medium' }) })
@@ -45,6 +45,6 @@ export default function AdminOtpUsage({ from, to }: { from: string; to: string }
           <span className="small">{line(g.rows)}</span>
           {g.rows.length > 1 && <ul className="grid gap-1">{g.rows.map((r) => <li key={r.purpose} className="small muted">{t(LABEL[r.purpose] ?? r.purpose)}: {line([r])}</li>)}</ul>}
         </div>)}
-    </section>
+    </div>
   );
 }

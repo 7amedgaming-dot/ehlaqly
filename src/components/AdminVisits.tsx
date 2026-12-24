@@ -1,6 +1,6 @@
 'use client';
 // V4 3.2: visits of the period by device and source (admin_site_visits).
-// Hidden when the numbers can't be read, so it also stays hidden before the migration is applied.
+import { ReportWait } from '@/components/AdminHomeReport';
 import { useT } from '@/lib/prefs-context';
 import { uiLocale } from '@/lib/i18n';
 
@@ -14,13 +14,12 @@ const n = (x: number) => x.toLocaleString(uiLocale());
 
 export default function AdminVisits({ from, to, data }: { from: string; to: string; data: Visits | null | undefined }) {
   const t = useT();
-  if (!data) return null;
+  if (!data) return <ReportWait failed={data === null} />;
   const counted = !!data.since && to >= data.since;   // before the first count the number is unknown, not zero
   const total = (x: number) => <b className="num" style={{ whiteSpace: 'nowrap' }}>{counted ? n(x) : t('غير متاح')}</b>;
   const parts = (rows: Part[]) => rows.map((r) => `${t(SOURCE_NAMES[r.key] ?? r.key)}: ${n(r.visits)}`).join(t('، '));
   return (
-    <section id="admin-visits" className="card grid gap-2" aria-label={t('زيارات الموقع')}>
-      <b>{t('زيارات الموقع')}</b>
+    <div className="grid gap-2">
       {(!data.since || from < data.since) && <small className="muted">{data.since
         ? t('العد بدأ يوم {day}. اللي قبله غير متاح.', { day: new Date(`${data.since}T12:00:00Z`).toLocaleDateString(uiLocale(), { dateStyle: 'medium' }) })
         : t('العد لسه بادئ، ومفيش حاجة اتسجلت.')}</small>}
@@ -31,6 +30,6 @@ export default function AdminVisits({ from, to, data }: { from: string; to: stri
         {data.sources.length > 0 && <li className="grid" data-visits="sources"><span>{t('الزيارات جت منين')}</span><span className="small muted">{parts(data.sources)}</span></li>}
       </ul>
       <small className="muted">{t('الجهاز بيتحسب مرة كل يوم، فاللي دخل 3 أيام متحسب 3. والزيارة الجديدة بتبدأ بعد نص ساعة من غير استخدام. صفحات الأدمن مش محسوبة.')}</small>
-    </section>
+    </div>
   );
 }

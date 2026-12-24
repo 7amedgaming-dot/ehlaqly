@@ -51,10 +51,12 @@ test('admin home splits platform money from shop sales and labels the chart', as
   await expect(page.getByText('الحجوزات كل يوم')).toBeVisible();
   // R25.2: new shops by sign-up source; a long campaign name wraps, so the numbers stay on a 320 px screen.
   const sources = page.getByRole('region', { name: 'المحلات الجديدة جت منين' });
+  await sources.locator('summary').click();
   await expect(sources.getByRole('listitem').filter({ hasText: 'facebook · cairo_dec' })).toContainText('٤ محل جديد · ٣ ظاهر للزباين · ٢ دافع');
   await expect(sources.getByRole('listitem').filter({ hasText: 'مش معروف' })).toContainText('٩ محل جديد');
   // V4 3.2: site visits by device and source.
   const visits = page.getByRole('region', { name: 'زيارات الموقع' });
+  await visits.locator('summary').click();
   await expect(visits.locator('[data-visits="visitors"]')).toContainText('٢١٠');
   await expect(visits.locator('[data-visits="visits"]')).toContainText('٣٢٠');
   await expect(visits.locator('[data-visits="devices"]')).toContainText('أندرويد: ٢٠٠، آيفون: ٨٠، كمبيوتر: ٤٠');
@@ -62,6 +64,7 @@ test('admin home splits platform money from shop sales and labels the chart', as
   await expect.poll(() => visits.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
   // V4 3.1: installs we can count, and «غير متاح» for the ones we can't.
   const installs = page.getByRole('region', { name: 'تحميل التطبيق' });
+  await installs.locator('summary').click();
   await expect(installs.locator('[data-install="play_open"]')).toContainText('٥٢');
   await expect(installs.locator('[data-install="play_open"]')).toContainText('أندرويد: ٤٠، كمبيوتر: ١٢');
   await expect(installs.locator('[data-install="apk_download"] .num')).toHaveText('٠');
@@ -69,6 +72,7 @@ test('admin home splits platform money from shop sales and labels the chart', as
   await expect.poll(() => installs.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
   // V4 3.8: sign-in codes; phone and e-mail are added up apart.
   const codes = page.getByRole('region', { name: 'أكواد التحقق' });
+  await codes.locator('summary').click();
   await expect(codes.getByText('١٥٠ اتطلب، ١٠٥ اتأكد (٧٠%)، ٣ ما اتبعتش')).toBeVisible();
   await expect(codes.getByText('١٠ اتطلب، ٨ اتأكد (٨٠%)، ١ ما اتبعتش')).toBeVisible();
   await expect(codes.getByText('نسيت كلمة السر (موبايل)')).toBeVisible();

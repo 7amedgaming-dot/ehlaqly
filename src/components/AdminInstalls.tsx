@@ -1,6 +1,6 @@
 'use client';
 // V4 3.1: presses on Google Play links, APK downloads and browser installs of the period (admin_install_counts).
-// Hidden when the numbers can't be read, so it also stays hidden before the migration is applied.
+import { ReportWait } from '@/components/AdminHomeReport';
 import { useT } from '@/lib/prefs-context';
 import { uiLocale } from '@/lib/i18n';
 
@@ -15,11 +15,10 @@ const n = (x: number) => x.toLocaleString(uiLocale());
 
 export default function AdminInstalls({ from, to, counts }: { from: string; to: string; counts: InstallCounts | null | undefined }) {
   const t = useT();
-  if (!counts) return null;
+  if (!counts) return <ReportWait failed={counts === null} />;
   const counted = !!counts.since && to >= counts.since;   // before the first count the number is unknown, not zero
   return (
-    <section id="admin-installs" className="card grid gap-2" aria-label={t('تحميل التطبيق')}>
-      <b>{t('تحميل التطبيق')}</b>
+    <div className="grid gap-2">
       {(!counts.since || from < counts.since) && <small className="muted">{counts.since
         ? t('العد بدأ يوم {day}. اللي قبله غير متاح.', { day: new Date(`${counts.since}T12:00:00Z`).toLocaleDateString(uiLocale(), { dateStyle: 'medium' }) })
         : t('العد لسه بادئ، ومفيش حاجة اتسجلت.')}</small>}
@@ -37,6 +36,6 @@ export default function AdminInstalls({ from, to, counts }: { from: string; to: 
         </li>
       </ul>
       <small className="muted">{t('الضغطة مش معناها إن التطبيق اتثبّت. والآيفون مش بيبلّغنا لما حد يضيف احلقلي للشاشة الرئيسية.')}</small>
-    </section>
+    </div>
   );
 }
