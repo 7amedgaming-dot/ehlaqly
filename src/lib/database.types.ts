@@ -7032,6 +7032,7 @@ export type Database = {
           first_response_at: string | null
           id: string
           priority: string
+          rating: number | null
           request_key: string
           requester: string
           resolved_at: string | null
@@ -7049,6 +7050,7 @@ export type Database = {
           first_response_at?: string | null
           id?: string
           priority?: string
+          rating?: number | null
           request_key: string
           requester: string
           resolved_at?: string | null
@@ -7065,6 +7067,7 @@ export type Database = {
           first_response_at?: string | null
           id?: string
           priority?: string
+          rating?: number | null
           request_key?: string
           requester?: string
           resolved_at?: string | null
@@ -7956,6 +7959,7 @@ export type Database = {
         Returns: undefined
       }
       admin_custom_roles: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_customer_areas: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_customers: { Args: { p_query: string }; Returns: Json }
       admin_delete_account: { Args: { p_user: string }; Returns: Json }
       admin_deletion_requests: {
@@ -11019,6 +11023,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      support_can_rate: { Args: { p_ticket: string }; Returns: boolean }
       support_contacts: { Args: Record<PropertyKey, never>; Returns: Json }
       support_requester_shop: { Args: { p_user: string }; Returns: Json }
       support_ticket_create: {
@@ -11033,6 +11038,10 @@ export type Database = {
           p_status?: string
         }
         Returns: Json
+      }
+      support_ticket_rate: {
+        Args: { p_rating: number; p_ticket: string }
+        Returns: undefined
       }
       support_ticket_read: { Args: { p_ticket: string }; Returns: Json }
       support_ticket_reply: {
