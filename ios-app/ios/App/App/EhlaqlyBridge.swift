@@ -1,13 +1,11 @@
 import AVFoundation
 import Capacitor
-import CoreLocation
 import UIKit
 import VisionKit
 
 final class EhlaqlyBridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(EhlaqlyActions())
-        bridge?.registerPluginInstance(EhlaqlyLocation())
     }
 }
 
@@ -118,107 +116,5 @@ private final class BookingScanner: NSObject, DataScannerViewControllerDelegate 
         finishing = true
         camera.stopScanning()
         camera.navigationController?.dismiss(animated: true) { self.completion(value, error) }
-    }
-}
-
-/// The location permission, the location service, one reading and the settings screen (src/lib/location-status.ts).
-/// Reading here, not in the web view, avoids its own second permission question on every launch.
-@objc(EhlaqlyLocation)
-final class EhlaqlyLocation: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDelegate {
-    let identifier = "EhlaqlyLocation"
-    let jsName = "EhlaqlyLocation"
-    let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(name: "status", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "request", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "position", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "openLocationSettings", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "openAppSettings", returnType: CAPPluginReturnPromise)
-    ]
-
-    private var manager: CLLocationManager!
-    private var asking: [CAPPluginCall] = []
-    private var reading: [CAPPluginCall] = []
-
-    override func load() {
-        // the manager answers on the thread it was made on
-        DispatchQueue.main.async {
-            self.manager = CLLocationManager()
-            self.manager.delegate = self
-            self.manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
-        }
-    }
-
-    @objc func status(_ call: CAPPluginCall) { DispatchQueue.main.async { self.answer([call]) } }
-
-    @objc func request(_ call: CAPPluginCall) {
-        DispatchQueue.global(qos: .userInitiated).async {
-            // with the service off, iOS never answers this question
-            let services = CLLocationManager.locationServicesEnabled()
-            DispatchQueue.main.async {
-                guard self.trusted(call) else { return }
-                guard services, self.manager.authorizationStatus == .notDetermined else { return self.answer([call]) }
-                self.asking.append(call)
-                self.manager.requestWhenInUseAuthorization()
-            }
-        }
-    }
-
-    @objc func position(_ call: CAPPluginCall) {
-        DispatchQueue.main.async {
-            guard self.trusted(call) else { return }
-            self.reading.append(call)
-            if self.reading.count == 1 { self.manager.requestLocation() }
-        }
-    }
-
-    /// Apple allows an app to open only its own settings page.
-    @objc func openLocationSettings(_ call: CAPPluginCall) { openAppSettings(call) }
-
-    @objc func openAppSettings(_ call: CAPPluginCall) {
-        DispatchQueue.main.async {
-            guard self.trusted(call), let url = URL(string: UIApplication.openSettingsURLString) else { return }
-            UIApplication.shared.open(url) { _ in call.resolve() }
-        }
-    }
-
-    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        guard manager.authorizationStatus != .notDetermined else { return }
-        let calls = asking
-        asking = []
-        answer(calls)
-    }
-
-    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        guard let place = locations.last else { return }
-        let calls = reading
-        reading = []
-        calls.forEach { $0.resolve(["lat": place.coordinate.latitude, "lng": place.coordinate.longitude, "accuracy": place.horizontalAccuracy]) }
-    }
-
-    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        let calls = reading
-        reading = []
-        calls.forEach { $0.reject("no location") }
-    }
-
-    private func answer(_ calls: [CAPPluginCall]) {
-        guard !calls.isEmpty else { return }
-        let permission: String
-        switch manager.authorizationStatus {
-        case .authorizedAlways, .authorizedWhenInUse: permission = "granted"
-        case .notDetermined: permission = "prompt"
-        default: permission = "denied"
-        }
-        // Apple warns against this check on the main thread
-        DispatchQueue.global(qos: .userInitiated).async {
-            let services = CLLocationManager.locationServicesEnabled()
-            calls.forEach { $0.resolve(["permission": permission, "services": services]) }
-        }
-    }
-
-    private func trusted(_ call: CAPPluginCall) -> Bool {
-        if let url = bridge?.webView?.url, url.scheme == "https", url.host == "ehlaqly.com" { return true }
-        call.reject("not allowed")
-        return false
     }
 }
