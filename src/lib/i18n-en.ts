@@ -927,6 +927,7 @@ export const EN: Record<string, string> = {
   'اكتب إيميل صحيح.': 'Enter a valid email.',
   'اكتب كلمة السر.': 'Enter your password.',
   'الإيميل أو كلمة السر مش مظبوطين.': 'Wrong email or password.',
+  'الرقم أو كلمة السر مش مظبوطين. لو أول مرة تدخل، اعمل حساب جديد الأول.': 'Wrong number or password. First time here? Create an account first.',
   'مقدرناش ندخلك دلوقتي. جرّب تاني.': 'We couldn’t sign you in right now. Try again.',
   'الحساب ده مش حساب إدارة.': 'This isn’t an admin account.',
   'مقدرناش نكمل دلوقتي. جرّب تاني.': 'We couldn’t continue right now. Try again.',

@@ -121,6 +121,10 @@ export const notifyOn = (p: Prefs, t: Topic) => p.notify[t] !== false;
 
 const BG = { light: '#F5F1EA', dark: '#14120F' };
 
+/** Smooth scrolling, or a plain jump when the device or the app setting asks for less motion (CSS cannot stop a scroll started here). */
+export const scrollMotion = (): ScrollBehavior =>
+  document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+
 /** Puts the settings on <html> (data-theme / data-style / data-text / data-motion, lang, dir). */
 export function applyPrefs(p: Prefs) {
   const h = document.documentElement;
