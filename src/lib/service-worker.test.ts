@@ -14,15 +14,17 @@ function worker() {
   };
   const caches = {
     open: vi.fn(async () => staticCache),
-    keys: vi.fn(async () => ['ehlaqly-pages-v3', 'ehlaqly-static-v4', 'other-app']),
+    keys: vi.fn(async () => ['ehlaqly-pages-v3', 'ehlaqly-static-v5', 'other-app']),
     delete: vi.fn(async () => true),
   };
   const claim = vi.fn(async () => {});
+  const showNotification = vi.fn(async (_title: string, _options: Record<string, unknown>) => {});
   runInNewContext(source, {
     caches, fetch: network, URL, Response,
     self: {
       location: { origin: 'https://ehlaqly.test' },
       clients: { claim },
+      registration: { showNotification },
       addEventListener: (name: string, handler: (event: unknown) => void) => events.set(name, handler),
     },
   });
@@ -32,7 +34,7 @@ function worker() {
     events.get('fetch')!({ request, respondWith: reply, waitUntil: vi.fn() });
     return { reply, request };
   };
-  return { events, claim, caches, staticCache, network, fetchEvent };
+  return { events, claim, caches, staticCache, network, fetchEvent, showNotification };
 }
 
 it('purges the legacy navigation cache before controlling existing tabs', async () => {
@@ -63,4 +65,18 @@ it('keeps API reads and mutations out of the offline worker', () => {
   const { fetchEvent } = worker();
   expect(fetchEvent('/api/nearby', 'cors').reply).not.toHaveBeenCalled();
   expect(fetchEvent('/bookings', 'navigate', 'POST').reply).not.toHaveBeenCalled();
+});
+
+it('never asks for a vibration on a silent notification: the browser would show nothing at all', () => {
+  const { events, showNotification } = worker();
+  const options = (data: object) => {
+    events.get('push')!({ data: { json: () => ({ title: 'دورك', ...data }) }, waitUntil: vi.fn() });
+    return showNotification.mock.lastCall![1];
+  };
+  for (const buzz of [true, false]) {
+    expect(options({ quiet: true, buzz })).toMatchObject({ silent: true });
+    expect(options({ quiet: true, buzz })).not.toHaveProperty('vibrate');
+  }
+  expect(options({ quiet: false, buzz: false })).toMatchObject({ vibrate: [] });
+  expect(options({})).toMatchObject({ vibrate: [200, 100, 200] });
 });
