@@ -10,7 +10,7 @@ export type Supplier = { id: string; name: string; contact: string; terms: strin
 const n = (x: number | string) => Number(x).toLocaleString(uiLocale(), { maximumFractionDigits: 2 });
 const EMPTY = { id: '', name: '', contact: '', terms: '' };
 
-/** The platform's suppliers: who they are, what was agreed, and what was paid to each. It shows payments, never what is owed. */
+/** The platform's suppliers: who they are, what was agreed, and what was paid to each. It shows payments; what is owed is in AdminSupplierBills. */
 export default function AdminSuppliers({ suppliers, onChange }: { suppliers: Supplier[]; onChange: () => void }) {
   const t = useT();
   const [f, setF] = useState(EMPTY);
