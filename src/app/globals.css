@@ -457,7 +457,7 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
 @media print {
   .print-area.plan-invoice { place-content: start stretch; padding: 12mm; border: 0; box-shadow: none; background: #fff; color: #000; }
 }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .flip { transform: scaleX(-1); }
 
 /* ---------- repeat booking, favorites, packages ---------- */
@@ -782,11 +782,12 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
 .day-net b { font-size: 2rem; font-weight: 800; }
 .kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
 a.kpi { color: inherit; text-decoration: none; }
+[id^="admin-"].card { scroll-margin-top: 96px; }
 .quality { grid-template-columns: minmax(0, 1fr); }
 .quality > * { min-width: 0; }
 .quality details > * + * { margin-top: 8px; }
 .quality summary { cursor: pointer; font-weight: 700; padding: 10px 0; }
-.quality .kpi { align-content: start; }
+.quality .kpi, .kpi[data-overview] { align-content: start; }
 .quality-filters { display: flex; flex-wrap: wrap; gap: 8px; }
 .quality-filters .input { width: auto; flex: 1 1 160px; min-width: 0; }
 /* Filters share a line when there is room; the search keeps the most of it. */
@@ -2047,3 +2048,58 @@ html[dir] .account-disclosure[open] > .account-row .account-arrow { transform: r
 
 .play-banner { display: grid; gap: 8px; }
 .play-banner p { margin: 0; }
+
+/* ---------- Ehlaqly AI: the floating button and its chat ---------- */
+.ai-fab { position: fixed; inset-inline-end: 16px; bottom: calc(104px + env(safe-area-inset-bottom, 0px)); z-index: 35; width: 66px; height: 66px; padding: 0; display: grid; place-items: center; overflow: hidden;
+  border-radius: 50%; border: 3px solid var(--accent); background: linear-gradient(#fff, #cfe0ff); box-shadow: var(--sh-3); cursor: pointer; transition: transform .2s var(--ease-out); }
+.ai-fab:active { transform: scale(.94); }
+/* the barber's tab bar is taller: its labels can take two lines */
+@media (max-width: 767px) { body:has(.desk-nav) .ai-fab { bottom: calc(130px + env(safe-area-inset-bottom, 0px)); } }
+/* a page with its own bar above the tabs keeps its buttons free */
+body:has(.book-sticky) .ai-fab, body:has(.save-bar) .ai-fab { bottom: calc(160px + env(safe-area-inset-bottom, 0px)); }
+.ai-sheet { width: min(560px, 100%); height: min(760px, 92dvh); display: flex; flex-direction: column; gap: 10px; padding: 14px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: color-mix(in srgb, var(--bg) 96%, transparent); -webkit-backdrop-filter: saturate(1.6) blur(22px); backdrop-filter: saturate(1.6) blur(22px);
+  border: 1px solid var(--line); border-radius: 24px 24px 0 0; box-shadow: var(--sh-3); }
+.ai-sheet p { margin: 0; }
+.ai-head { display: flex; align-items: center; gap: 10px; }
+.ai-title { flex: 1; min-width: 0; display: grid; }
+.ai-head .btn { flex: none; width: auto; }
+.ai-msg.ai-wait { display: flex; align-items: center; }
+.ai-mark { display: grid; place-items: center; width: 52px; height: 52px; flex: none; overflow: hidden; border-radius: 50%; background: linear-gradient(#fff, #cfe0ff); border: 2px solid var(--accent); }
+.ai-hello { margin: auto 0; display: grid; justify-items: center; gap: 6px; text-align: center; }
+.ai-hello b { font-size: 22px; } .ai-hello p { max-width: 34ch; }
+.hamada { display: block; }
+.hamada * { transform-box: fill-box; }
+.hm-eyes { transform-origin: center; animation: hm-blink 4.5s infinite; }
+.hm-head { transform-origin: 50% 100%; }
+.hamada.hello .hm-eyes { animation: none; }
+.hamada.hello .hm-hand { transform-origin: 20% 100%; animation: hm-wave 1.1s ease-in-out 3 alternate; }
+.hamada.thinking .hm-pole { animation: hm-pole .7s linear infinite; }
+.hamada.thinking .hm-head { animation: hm-think 1.6s ease-in-out infinite alternate; }
+@keyframes hm-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+@keyframes hm-wave { from { transform: rotate(-8deg); } to { transform: rotate(14deg); } }
+@keyframes hm-pole { to { transform: translateY(-18px); } }
+@keyframes hm-think { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+.ai-log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; }
+.ai-msg { align-self: flex-start; max-width: 92%; display: grid; gap: 8px; padding: 10px 14px; border-radius: 18px; border-end-start-radius: 6px; background: var(--surface); border: 1px solid var(--line); overflow-wrap: anywhere; }
+.ai-msg, .ai-msg > p { white-space: pre-wrap; }
+.ai-msg.mine { align-self: flex-end; background: var(--accent); color: var(--accent-ink); border-color: transparent; border-radius: 18px; border-end-end-radius: 6px; }
+.ai-msg .link-btn { justify-self: start; }
+.ai-card { display: grid; gap: 8px; padding: 10px 12px; border-radius: 14px; background: var(--surface-2); white-space: normal; }
+.ai-card dl { margin: 0; display: grid; gap: 6px; }
+.ai-card dl > div { display: flex; justify-content: space-between; gap: 12px; }
+.ai-card dt { color: var(--muted); } .ai-card dd { margin: 0; font-weight: 700; }
+.ai-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ai-chips .chip { white-space: normal; text-align: start; }
+.ai-form { display: flex; gap: 8px; } .ai-form .input { flex: 1; min-width: 0; } .ai-form .btn { flex: none; width: auto; }
+.ai-note { font-size: 12px; }
+.ai-dots { display: inline-flex; gap: 4px; margin-inline-end: 8px; }
+.ai-dots i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: ai-dot 1s infinite alternate; }
+.ai-dots i:nth-child(2) { animation-delay: .2s; } .ai-dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes ai-dot { from { opacity: .25; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ai-dots i, .hamada * { animation: none !important; } .ai-fab { transition: none; } }
+@media (min-width: 768px) {
+  .ai-fab { bottom: 28px; inset-inline-end: 28px; }
+  .sheet-back:has(> .ai-sheet) { align-items: center; }
+  .ai-sheet { border-radius: 24px; }
+}

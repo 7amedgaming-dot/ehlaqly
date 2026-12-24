@@ -4,7 +4,7 @@ import { PW_MAX, PW_MIN } from '@/lib/password';
 import { isE164, phoneLogin, profilePhone } from '@/lib/phone';
 import { admin, allow, checkCode, clientIp, otpOn } from '@/lib/server/otp';
 import { consume, reverseOn } from '@/lib/server/wa-verify';
-import { clearUnfinished, phoneOwner, mergeGuests } from '@/lib/server/accounts';
+import { clearUnfinished, passwordToken, phoneOwner, mergeGuests } from '@/lib/server/accounts';
 import { NEED_TERMS, TERMS_VERSION, acceptedTerms } from '@/lib/terms';
 
 /**
@@ -66,10 +66,7 @@ export async function POST(req: NextRequest) {
   const uid = ((await created.json()) as { id: string }).id;
 
   // 4. Their own session.
-  const token = await fetch(`${url}/auth/v1/token?grant_type=password`, {
-    method: 'POST', headers: { apikey: anon, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: phoneLogin(phone), password }),
-  });
+  const token = await passwordToken(url, anon, phoneLogin(phone), password, clientIp(req.headers));
   if (!token.ok) { console.error('account: sign-in failed', token.status); return Response.json({ error: 'اتعمل الحساب، بس مقدرناش ندخلك. جرّب تدخل بكلمة السر.' }, { status: 502 }); }
   const session = (await token.json()) as { access_token: string; refresh_token: string };
 

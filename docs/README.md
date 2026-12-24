@@ -15,6 +15,7 @@ What each document is for. **Update only the trackers**; the rest are references
 
 | File | What it holds |
 | --- | --- |
+| [../Ehlaqly AI.md](<../Ehlaqly AI.md>) | The AI assistant: how it works, providers, privacy, switching it on, what is left. |
 | [SECURITY_AUDIT.md](SECURITY_AUDIT.md) | Database functions, RLS, API routes, Launch 03 review. |
 | [../BUG_REPORT.md](../BUG_REPORT.md) | Known bugs B-xx. |
 | [../TESTING_REPORT.md](../TESTING_REPORT.md) | What was tested, where, and the result. |
@@ -26,7 +27,7 @@ What each document is for. **Update only the trackers**; the rest are references
 
 | Area | Files |
 | --- | --- |
-| Admin | [ADMIN_DASHBOARD.md](ADMIN_DASHBOARD.md), [ADMIN_3_MASTER_PLAN.md](ADMIN_3_MASTER_PLAN.md), [ADMIN_LEDGER_DESIGN.md](ADMIN_LEDGER_DESIGN.md), [PERMISSIONS_MATRIX.md](PERMISSIONS_MATRIX.md), [BOOKING_RULES_V4.md](BOOKING_RULES_V4.md) |
+| Admin | [Ehlaqly Admin 4.0 - Control Center.md](<Ehlaqly Admin 4.0 - Control Center.md>) (current plan), [ADMIN_DASHBOARD.md](ADMIN_DASHBOARD.md), [ADMIN_3_MASTER_PLAN.md](ADMIN_3_MASTER_PLAN.md), [ADMIN_LEDGER_DESIGN.md](ADMIN_LEDGER_DESIGN.md), [PERMISSIONS_MATRIX.md](PERMISSIONS_MATRIX.md), [BOOKING_RULES_V4.md](BOOKING_RULES_V4.md) |
 | Plans and money | [EHLAQLY_COMMERCIAL_V2.md](EHLAQLY_COMMERCIAL_V2.md), [EHLAQLY_COMMERCIAL_RULES.md](EHLAQLY_COMMERCIAL_RULES.md), [SUBSCRIPTION_V2_PLAN.md](SUBSCRIPTION_V2_PLAN.md), [MANUAL_PAYMENT_SYSTEM.md](MANUAL_PAYMENT_SYSTEM.md), [legal/TERMS_SUBSCRIPTION_DRAFT.md](legal/TERMS_SUBSCRIPTION_DRAFT.md) |
 | Sign-in | [auth-methods.md](auth-methods.md), [whatsapp-otp.md](whatsapp-otp.md) |
 | Location | [LOCATION_SYSTEM_2.0.md](LOCATION_SYSTEM_2.0.md), [OSM_IMPORT_GUIDE.md](OSM_IMPORT_GUIDE.md) |

@@ -11,7 +11,7 @@ import { dbDown } from '@/lib/server/db-down';
  * Same answer for a wrong number and a wrong password, so numbers can't be probed.
  */
 export const dynamic = 'force-dynamic';
-const WRONG = 'الرقم أو كلمة السر مش مظبوطين.';
+const WRONG = 'الرقم أو كلمة السر مش مظبوطين. لو أول مرة تدخل، اعمل حساب جديد الأول.';
 
 export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as { phone?: string; email?: string; password?: string };
@@ -41,7 +41,7 @@ export async function POST(req: Request) {
     if (owner) login = (await signInEmailOf(owner)) ?? login;
   }
 
-  const r = await passwordGrant(login, password);
+  const r = await passwordGrant(login, password, ip);
   if (r === 'unconfirmed') return Response.json({ error: 'لازم تأكد إيميلك الأول بالكود اللي اتبعتلك.', unconfirmed: true }, { status: 403 });
   if (r === 'wrong') return Response.json({ error: body.email !== undefined ? 'الإيميل أو كلمة السر مش مظبوطين.' : WRONG }, { status: 400 });
   if (r === 'down') return Response.json({ error: 'مقدرناش ندخلك دلوقتي. جرّب تاني.' }, { status: 502 });

@@ -211,6 +211,9 @@ Before publishing, record the approved campaign minimum and whether the Ehlaqly 
 ## Owner decision — 2026-12-13: retire support chatbot
 R8.9/R24.1–R24.3: the owner cancelled the support chatbot (H101) for customers, barbers and admin. Retain direct WhatsApp/email, existing support tickets, guides/videos, independent public landing FAQ and booking chat. Remove bot-specific client UI and admin preview/controls; preserve historical SQL, tables and RPC contracts (no data purge). Existing old cached clients are not covered by UI removal until refreshed. A server flag retirement may be performed through the approved configuration/release process if needed. Pending CI and rollout; do not reintroduce the chatbot as remaining work.
 
+## Owner decision — 2026-12-24: Ehlaqly AI
+R24.4: the owner approved a real AI assistant on free providers for the admin, barbers and customers. The support chatbot with fixed answers retired on 2026-12-13 stays retired. No paid plan or billing without a new approval. Design, providers, privacy and what is left: [Ehlaqly AI.md](<../Ehlaqly AI.md>).
+
 ## Admin OS 4.0 — 2026-12-14
 
 Owner approved EHLAQLY ADMIN OS 4.0 on 2026-12-14; see `docs/ADMIN_DASHBOARD.md`. First candidate A4-01/A4-02: preserve #books and books permission, label السيستم, Cairo date presets, guard expense input and concurrent clicks; isolated E2E added. No new financial ledger or schema, no live financial writes; CI and release pending. Server-side idempotency, manual revenue, treasuries, accounting reconciliation and advanced metrics remain subsequent phases.

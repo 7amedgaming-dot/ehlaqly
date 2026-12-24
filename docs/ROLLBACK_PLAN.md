@@ -37,16 +37,45 @@ Actions → «Nightly backup» → Run workflow):
   than 50 public tables.
 - Encrypted with `openssl cms` (AES-256) to the certificate `scripts/backup-cert.pem`. The plain dump is
   shredded on the runner; only the encrypted file and its SHA-256 are kept, as a workflow artifact for 30 days.
-- Files in the `shop-photos` bucket are not in the dump (only their list). There is one photo today.
+- The dump holds only the list of the `shop-photos` files. The files themselves are a second artifact of the same run,
+  `<name>-photos` (from 2026-12-24, encrypted the same way): the run goes red if a photo is missing or its size differs.
+  Other buckets are not copied; the run warns when one holds files (`booking-chat` is empty today).
+  To put them back: decrypt as in step 2 below, `tar -xf`, then upload each file to the same path in `shop-photos`
+  (Storage API with the service key and `x-upsert: true`). Uploading them back has not been rehearsed.
 - Setup, once: repository secret `BACKUP_DATABASE_URL` = the Supabase **session** pooler URL (Supabase →
   Connect → Session pooler, port 5432).
-- **The private key** was made on 2026-12-08 at `D:\ehlaqly-backup-key\backup-private-key.pem`, outside the
+- **Key changed on 2026-12-24.** The first private key (2026-12-08) could not be found on the computer, so backups made
+  before the change cannot be opened unless it turns up. The certificate now in the repository has the SHA-256
+  fingerprint `6D:C3:B2:13 … 54:07:D6`.
+- **The private key** was made on 2026-12-24 at `D:\ehlaqly-backup-key\backup-private-key.pem`, outside the
   repository. Without it no backup can be opened. Keep two copies off this computer (USB and a private
   cloud folder), never in GitHub. If it is lost, make a new pair and replace `scripts/backup-cert.pem`;
   older backups stay unreadable.
 
 First run 2026-12-08 (run 47975692214): 115 public tables, 1.6 MB encrypted; downloaded, checksum OK,
 decrypted with the private key to a valid `PGDMP` file. Not yet restored (waits for staging).
+
+### Restore drill, 2026-12-24 (isolated local database)
+
+Backup `ehlaqly-20261224-0026` (run 51472883069), the first one made with the new certificate, restored into an
+empty PostgreSQL 17.12 on the owner's computer (`127.0.0.1` only, no `pg_net` or `pg_cron`, so nothing could be
+sent). Neither staging nor production was written to. Checksum OK, opened with the new private key, restored in
+8 seconds.
+
+- Same as production, nothing missing or different: 211 tables, 1014 functions (body and security mode), run
+  rights on 986 functions, read and update rights on 1440 columns, row security, 39 policies, 186 triggers, 1197
+  constraints, 585 indexes.
+- Row counts of 201 tables (`public`, `auth`, `subscription_v2`): equal except `otp_codes` (171 / 170) and
+  `rate_hits` (2618 / 2602), which grew after the backup. Counts were compared, not the content of each row.
+- Used as each role: a visitor reads the plans and is refused `profiles`, `shops.invite_code` and
+  `admin_activity`; a signed-in person sees only their own profile.
+- Only error: «schema "public" already exists», expected.
+- Not covered: the app was not run on the restored database, and that backup had no photo files (added the same day, run 51473895983: 200 of 200, sizes checked).
+
+To repeat it on a plain PostgreSQL 17: create the Supabase roles (`anon`, `authenticated`, `service_role`,
+`authenticator`, `supabase_admin`, `supabase_auth_admin`, `supabase_storage_admin`, `dashboard_user` and the other
+`supabase_*` names), a database with the schema `extensions` holding `pgcrypto` and `uuid-ossp`, then one
+`pg_restore --no-owner` of the whole file. The grants come back with it. Delete the decrypted file afterwards.
 
 ### Restore drill, 2026-12-08
 
@@ -76,21 +105,40 @@ refuses a second linked worker (`plan_limit`) but allows unlinked chairs; browse
 `shops.invite_code`, `chairs.profile_id`, admin lists or internal functions. Staging also got migration
 330 (`admin_purge_shop`) to match `main`. The screens themselves were not clicked through on staging.
 
+### Restore drill every night, from 2026-12-24
+
+After the backup is uploaded, the job restores the same dump into a throwaway Supabase Postgres on the runner
+(`scripts/restore-drill.sh`) and deletes it. The run turns red if a table holds other rows than the dump, if
+the schema or a grant differs, if a new function would be open to visitors, or if a visitor cannot search.
+Manual runs skip it unless «drill» is ticked. The container has no network, and the public log shows no data.
+
+First full pass: run 51472085184 (2026-12-24): 211 tables, 2,207 grants. Before that the drill found that the
+steps below lost `subscription_v2` (the plans of the shops), the trigger on `auth.users` and the
+closed-by-default rule for new functions; they are corrected.
+
+It does not prove two things. That the private key opens the encrypted file: checked by hand on 2026-12-24 with
+the new key and backup `ehlaqly-20261224-0026` (checksum OK, opens to a valid `PGDMP` file); repeat it after any
+key change. And the restore into a real Supabase project, whose own `auth` and `storage` tables are already
+there (last done 2026-12-08).
+
 ### Restore (into staging first, never straight into production)
 
 1. Actions → the run → download the artifact, unzip it, check `sha256sum -c ehlaqly-*.sha256`.
 2. Decrypt: `openssl cms -decrypt -binary -inform DER -in ehlaqly-….dump.cms -inkey backup-private-key.pem -out ehlaqly.dump`
-3. Into an empty Supabase project (staging), with PostgreSQL 17 client tools (`pg_restore`, `psql`):
+3. Into an empty Supabase project (staging), with PostgreSQL 17 client tools (`pg_restore`, `psql`), from a checkout of `main`:
    ```
-   psql "$STAGING" -c "create extension if not exists pg_net; create extension if not exists pg_cron;"
+   psql "$STAGING" -c "create extension if not exists pg_net; create extension if not exists pg_cron; create schema if not exists subscription_v2;"
    pg_restore -d "$STAGING" --data-only --schema=auth -t users --no-owner ehlaqly.dump
    pg_restore -d "$STAGING" --data-only --schema=auth --no-owner ehlaqly.dump   # rest of auth; «users» duplicates are expected
-   pg_restore -d "$STAGING" --schema=public --no-owner --no-privileges ehlaqly.dump
+   pg_restore -d "$STAGING" --schema=public --schema=subscription_v2 --no-owner --no-privileges ehlaqly.dump
    pg_restore -d "$STAGING" --data-only --schema=storage --no-owner ehlaqly.dump
-   # grants: Supabase gives every new object to anon / authenticated / service_role; take that away,
-   # then put back exactly what the backup had
-   psql "$STAGING" -v ON_ERROR_STOP=1 -c "revoke all on all tables in schema public from anon, authenticated, service_role, public; revoke all on all sequences in schema public from anon, authenticated, service_role, public; revoke all on all functions in schema public from anon, authenticated, service_role, public;"
-   pg_restore -l ehlaqly.dump | grep ' ACL ' > acl.list
+   # our trigger on auth.users (it refuses made-up phone sign-ups)
+   pg_restore -l ehlaqly.dump | grep -E ' TRIGGER auth ' > triggers.list
+   pg_restore -d "$STAGING" --no-owner -L triggers.list ehlaqly.dump
+   # grants: Supabase gives every object, now and later, to anon / authenticated / service_role; take that
+   # away, then put back exactly what the backup had
+   psql "$STAGING" -v ON_ERROR_STOP=1 -f scripts/restore-grants.sql
+   pg_restore -l ehlaqly.dump | grep -E ' (DEFAULT ACL public .* postgres$|ACL (public|subscription_v2|- SCHEMA (public|subscription_v2)) )' > acl.list
    pg_restore -d "$STAGING" --no-owner -L acl.list ehlaqly.dump
    ```
    **Never skip the grants step.** Without it anyone with the public key can run every function, internal
@@ -100,6 +148,13 @@ refuses a second linked worker (`plan_limit`) but allows unlinked chairs; browse
    `auth.users` goes first: otherwise `identities`, `sessions`, `refresh_tokens` and `mfa_amr_claims` fail
    their foreign keys. «permission denied» on `auth.schema_migrations`, `storage.migrations`,
    `storage.vector_indexes` and `storage.buckets_vectors` is expected (Supabase's own tables).
+
+   **Not in the backup, to be put back by hand when the copy replaces production** (leave them out on
+   staging, so it sends nothing):
+   - the 11 scheduled jobs (`cron.job`, `ehlaqly-*`): run again the last `cron.schedule` of each job in `supabase/migrations`;
+   - the Vault secrets `cron_secret` and `push_flush_url` (without them no notification is sent);
+   - live updates: `alter publication supabase_realtime add table public.tickets, public.notifications, public.booking_chat_events;`
+   - the photo files of the storage buckets (only their list is in the dump; `shop-photos` files are in the `<name>-photos` artifact), and the Supabase Auth settings.
 4. Check row counts of every `public` table and `auth.users` against the source, sign in
 5. Write the date, the backup used, the time it took and any error in the readiness checklist below.
 

@@ -13,6 +13,7 @@ import { useShopExpenses } from '@/lib/shop-expenses';
 
 import { SITE } from '@/lib/site';
 import { onlyDigits } from '@/lib/format';
+import { scrollMotion } from '@/lib/prefs';
 const fmtDay = (iso: string) => new Date(iso).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' });
 
 /* ============================================================ offers to past customers */
@@ -233,7 +234,7 @@ export function ExpensesPanel({ shopId, from, to, onChange }: { shopId: string; 
     } catch (e) { setErr((e as Error).message); }
   };
   const startEdit = (e: { id: string; category: string; amount: number; note: string }) => {
-    setEditing(e.id); setCat(e.category); setAmount(String(e.amount)); setNote(e.note); setAsking(null); window.scrollTo({ top: 0, behavior: 'smooth' });
+    setEditing(e.id); setCat(e.category); setAmount(String(e.amount)); setNote(e.note); setAsking(null); window.scrollTo({ top: 0, behavior: scrollMotion() });
   };
   // delete waits the undo window so «تراجع» can bring it back without a round trip
   const remove = (id: string) => {

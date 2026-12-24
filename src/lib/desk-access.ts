@@ -89,6 +89,11 @@ export function hasMarketplace(plan: string, features?: readonly string[] | null
   return true;
 }
 
+/** The public welcome link targets only the owner's existing shop details, never an arbitrary desk section. */
+export function wantsShopInfo(search: string, owner: boolean, allowed: boolean): boolean {
+  return owner && allowed && new URLSearchParams(search).get('tab') === 'shop';
+}
+
 /** Restore an allowed page, with each plan's opening page as the fallback. */
 export function deskStart(plan: string, mode: string, last: string | null, allowed: (k: string) => boolean): string {
   if (plan === 'system') return 'dash';

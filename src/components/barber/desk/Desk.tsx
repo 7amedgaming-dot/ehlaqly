@@ -15,7 +15,7 @@ import { bookedPrices, type Prefill } from '@/components/barber/pos-lib';
 import Customize, { ReceiptHeader, ReceiptSettings, ReceiptNote, useCustom } from '@/components/barber/Customize';
 import type { AccountSection as FinanceSection } from '@/components/barber/Accounts';
 import { useIosApp, useNative } from '@/lib/useNative';
-import { deskAllows, deskNav, deskStart, hasMarketplace, pinNav, shopTabsFor, type DeskSection } from '@/lib/desk-access';
+import { deskAllows, deskNav, deskStart, hasMarketplace, pinNav, shopTabsFor, wantsShopInfo, type DeskSection } from '@/lib/desk-access';
 import { usePrefs, useT } from '@/lib/prefs-context';
 import dynamic from 'next/dynamic';
 import { ShopLogo, useShopLogo } from '@/components/barber/shop-logo';
@@ -25,6 +25,7 @@ import type { SetupKey, SetupStatus } from '@/components/barber/shop-setup';
 import { type ShopIdentity } from '@/components/barber/ShopContact';
 import LocationNotice from '@/components/barber/LocationNotice';
 import { type HomeStatus } from '@/components/barber/home-lib';
+import Assistant from '@/components/Assistant';
 import { BookingChatSheet, useBookingChatBadges } from '@/components/BookingChat';
 import { askConfirm } from '@/components/Dialogs';
 import { loyaltyGift } from '@/components/LoyaltyCard';
@@ -39,6 +40,7 @@ import { SupportSessionBanner, ShopHead, StartExpenses } from './controls';
 import { QueueTab } from './QueueTab';
 import { ShopTab } from './ShopTab';
 import { DeskAccountMenu } from './DeskAccountMenu';
+import { scrollMotion } from '@/lib/prefs';
 
 /** Screens that open with the shop's own header (its name is the page heading). */
 const SHOP_HEAD_TABS: Tab[] = ['dash', 'requests', 'shop', 'stats'];
@@ -170,7 +172,12 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const { reqs, accepted, st, msg, setMsg, act, load, acted } = useDesk(shop, !simple);
   const { info, reload: reloadInfo } = useDeskInfo(shop.id);
   const lastKey = `ehlaqly:desk-tab:${shop.id}`;
+  // An explicit welcome link takes precedence over the saved page, including on System Only.
+  // Desk mounts after my_shops has resolved; the existing owner check and RPC permissions still apply.
+  const [directShopInfo] = useState(() => wantsShopInfo(
+    typeof window === 'undefined' ? '' : window.location.search, shop.owner, show('shop')));
   const [tab, setTabRaw] = useState<Tab>(() => {
+    if (directShopInfo) return 'shop';
     let last: string | null = null;
     try { last = localStorage.getItem(lastKey); } catch { /* private mode */ }
     return deskStart(shop.plan, simple ? 'simple' : 'system', last, (k) => k === 'dash' || show(k as Go)) as Tab;
@@ -213,12 +220,13 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   };
   // «جولة سريعة» (R9.17): once per device for the owner, again from «المحل»; only parts this plan shows
   const [tour, setTour] = useState(false);
-  useEffect(() => { if (shop.owner && !tourSeen(shop.id)) setTour(true); }, [shop.id, shop.owner]);
+  useEffect(() => { if (shop.owner && !directShopInfo && !tourSeen(shop.id)) setTour(true); }, [shop.id, shop.owner, directShopInfo]);
   const tourSteps = TOUR_STEPS.filter((s) => !s.tab || s.tab === 'dash' || s.tab === 'shop' || show(s.tab as Go));
   const [prefill, setPrefill] = useState<Prefill>(null);
   const [statsTick, setStatsTick] = useState(0);   // a walk-in was recorded: the numbers reload
   // opens on the shop data (or the sub-tab used last on this device); the plan comes last
   const [section, setSectionState] = useState<string>(() => {
+    if (directShopInfo) return 'info';
     try { const last = sessionStorage.getItem('ehlaqly:shop-section'); if (last) return last; } catch { /* ignore */ }
     return simple ? 'info' : shop.owner ? 'info' : 'me';
   });
@@ -339,6 +347,8 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     <ReceiptHeader.Provider value={acc?.receipt_header ?? ''}>
     <ReceiptSettings.Provider value={{ address: acc?.receipt_address ?? '', footer: acc?.receipt_footer ?? '', paper: acc?.paper ?? '80' }}>
     <BookingChatSheet />
+    {/* the cashier screen keeps its own buttons at the bottom */}
+    {tab !== 'pos' && <Assistant key={shop.id} role="barber" shop={shop.id} />}
     <div ref={deskBox} className={`desk${tab === 'pos' ? ' wide' : ''}${simple ? ' simple' : ''}`}>
       <DeskNav tab={tab} setTab={setTab} items={barItems} badge={reqs.length} sections={sections}
         favorites={favorites.filter(m => !bar.includes(m.k))} sub={tab === 'shop' ? shopTabs : []} section={section} setSection={setSection} marketing={marketing} />
@@ -349,7 +359,7 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       {!shop.owner && tab === 'dash' && <CheckIn shopId={shop.id} />}
       {SHOP_HEAD_TABS.includes(tab) && <ShopHead shop={shop} act={act} identity={identity} home={home}
         onEdit={() => { setSection('info'); setTab('shop'); }} onReview={() => { reloadIdentity(); reloadHome(); }}
-        onPlan={() => { setTab('shop'); setSection('plan'); setTimeout(() => document.getElementById('plan')?.scrollIntoView({ behavior: 'smooth' }), 50); }} />}
+        onPlan={() => { setTab('shop'); setSection('plan'); setTimeout(() => document.getElementById('plan')?.scrollIntoView({ behavior: scrollMotion() }), 50); }} />}
       {/* one notice at a time (owner, 2026-12-10): the first one that shows hides the rest until it is done or closed */}
       <div className="desk-alerts">
         {(tab === 'dash' || tab === 'requests') && shop.owner && <LocationNotice shopId={shop.id} onOpen={() => {

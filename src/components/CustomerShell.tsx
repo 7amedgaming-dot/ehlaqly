@@ -6,12 +6,15 @@ import { useGlassNav } from './GlassNav';
 import { useSlide } from './useSlide';
 import Icon from '@/components/Icon';
 import HomeLogo from '@/components/HomeLogo';
+import Assistant from '@/components/Assistant';
 import HeaderTools from '@/components/HeaderTools';
+import LocationGate from '@/components/LocationGate';
 import { CustomerOnly } from '@/components/RoleGate';
 import { hasSession, sbAvailable } from '@/lib/sb';
 import { myBookings } from '@/lib/my-bookings';
 import { useLive } from '@/lib/live';
 import { useT } from '@/lib/prefs-context';
+import { useOptionalSession } from '@/lib/session';
 import { showAccountTools } from './customer-header';
 
 /** How many of my real bookings are coming up or running (for the dot on «حجوزاتي»). */
@@ -33,6 +36,7 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
   const t = useT();
   const path = usePathname();
   const active = useActiveCount();
+  const me = useOptionalSession()?.me;
   const tabs = [
     // three tabs (owner's master plan R22.1): nearby shops and the map are part of «الرئيسية»
     { href: '/', label: t('الرئيسية'), icon: 'home', on: path === '/' || path === '/explore' || path.startsWith('/s/') || path.startsWith('/area/') },
@@ -45,7 +49,7 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
   const root = ['/', '/explore', '/bookings', '/account'].includes(path);
   useSlide(main, path, (tab < 0 ? tabs.length : tab) + (root ? 0 : 0.5));
   return (
-    <CustomerOnly>
+    <CustomerOnly><LocationGate>
       <div data-compact-nav={glass.compact || undefined} className={`c-app${path === '/explore' ? ' c-explore' : ''}`}>
         <header className="c-top">
           <HomeLogo size={30} />
@@ -63,7 +67,8 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
           <div className="c-header-actions">{showAccountTools(path) && <HeaderTools />}</div>
         </header>
         <main ref={main} id="main" tabIndex={-1} className="c-main">{children}</main>
+        {me?.loggedIn && me.role === 'customer' && <Assistant role="customer" />}
       </div>
-    </CustomerOnly>
+    </LocationGate></CustomerOnly>
   );
 }

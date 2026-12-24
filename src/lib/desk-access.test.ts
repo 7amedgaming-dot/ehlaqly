@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FEATURE_ROWS, deskAllows, deskNav, deskStart, hasFeature, hasMarketplace, pinNav } from './desk-access';
+import { FEATURE_ROWS, deskAllows, deskNav, deskStart, hasFeature, hasMarketplace, pinNav, wantsShopInfo } from './desk-access';
 
 describe('desk access per kind of shop', () => {
   it('«محل بسيط» opens requests, numbers and the shop page only', () => {
@@ -125,5 +125,16 @@ describe('the four plans match the approved matrix (decision 4)', () => {
     expect(pinNav(base, ['pos', 'accounts'], catalog, (k) => can('start', k as Parameters<typeof deskAllows>[2]))).toEqual(base);
     const pro = deskNav('pro', 'system', true);
     expect(pinNav(pro, ['accounts', 'custom'], catalog, (k) => can('pro', k as Parameters<typeof deskAllows>[2])).map((i) => i.k)).toEqual(['accounts', 'more']);
+  });
+});
+
+describe('direct shop-details link', () => {
+  it('opens only the fixed shop target for an allowed owner', () => {
+    expect(wantsShopInfo('?tab=shop', true, true)).toBe(true);
+    expect(wantsShopInfo('?utm_source=whatsapp&tab=shop', true, true)).toBe(true);
+    expect(wantsShopInfo('?tab=shop', false, true)).toBe(false);
+    expect(wantsShopInfo('?tab=shop', true, false)).toBe(false);
+    expect(wantsShopInfo('?tab=accounts', true, true)).toBe(false);
+    expect(wantsShopInfo('', true, true)).toBe(false);
   });
 });

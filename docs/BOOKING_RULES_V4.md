@@ -29,8 +29,8 @@ Status words: **works** (code and tests exist), **partial**, **missing**, **to c
 | 2.2 | A no-show counts only after the time and the grace | works | `20261222235204_early_no_show_not_counted.sql`: a barber can still press it early, but it is recorded as `early` and does not count (decision D3) |
 | 2.3 | Customer objection | works | `20261222221943_no_show_objections.sql`: one per booking, up to 14 days, four fixed reasons, no free text. The team decides in admin «الحجوزات» from the status log. An open or accepted objection leaves the no-show out of the live 3-in-30 stop; a rejected one counts again. An accepted one also comes off the no-show count shops see. The shop is not told yet |
 | 2.4 | Customer steps: notice, warning, 24 hours, 7 days, review | missing | Not wanted now: the owner kept the live 3-in-30 rule (decision D1) |
-| 2.5 | Shop measures and steps | partial | Measured here, and shops that reach an approved limit are listed and logged (2.6). The steps themselves (warning, freeze, review) are AC-05, not built |
-| 2.6 | Central settings, violation log, appeals, lifting | partial | Watching only. `20261223212802_shop_rules_watch.sql`, `AdminShopRules.tsx` (admin «متابعة المحلات» → «قواعد المحلات»): seven limits with a preview before saving, exemptions with a reason, and a log written once a day (`shop_rules_tick`). Customer objections and lifting their stop work (2.3). Not built: notices to shops, freezing and lifting it, a shop's appeal (AC-05, AC-06); they need the owner's go-ahead after watching |
+| 2.5 | Shop measures and steps | partial | Measured here, and shops that reach an approved limit are listed and logged (2.6). The steps (warning, freeze, review) are built behind a switch that is off (`20261224012456_shop_rules_freeze.sql`), not released yet |
+| 2.6 | Central settings, violation log, appeals, lifting | partial | Watching only. `20261223212802_shop_rules_watch.sql`, `AdminShopRules.tsx` (admin «متابعة المحلات» → «قواعد المحلات»): seven limits with a preview before saving, exemptions with a reason, and a log written once a day (`shop_rules_tick`). Customer objections and lifting their stop work (2.3). Notices to shops, freezing, lifting and a shop's appeal (AC-05, AC-06) are built in `20261224012456_shop_rules_freeze.sql` and `ShopFreeze.tsx`, switched off and not released yet; turning them on is the owner's decision after watching |
 | 2.7 | Rules shown to both sides before booking | works | `BookingRules.tsx`: on the customer's confirm step and in the barber's «الطلبات»; the terms page carries the same rules. No fee or fine. The text states the 10 minutes of grace: change it if a shop can ever set its own `grace_minutes`. `20261223180843_chair_no_show_rules.sql`: «مجاش» on the chair now follows D2 and D3 too |
 | 3.1 | Store installs, APK, desktop and PWA counts | partial | «تحميل التطبيق» on the admin home: presses on our Google Play links, APK downloads and browser installs, per device (`admin_install_counts`, `AdminInstalls.tsx`, `20261223172111_admin_install_counts.sql`; anonymous, in `landing_cta_daily`). Real Play installs stay in Play Console and show «غير متاح»; iPhone home-screen icons, QR scans and the `/play` link in notices are not counted |
 | 3.2 | Site visits, device, UTM | partial | «زيارات الموقع» on the admin home: devices per day, visits (a new one after 30 idle minutes), by device and by source from `utm_source` or the page before (`admin_site_visits`, `AdminVisits.tsx`, `20261223212644_site_visits.sql`; anonymous, in `site_visits_daily`). Campaigns are only on new shops (`admin_signup_sources`). A device that comes on several days counts once each day, because no id is kept |
@@ -56,9 +56,38 @@ Status words: **works** (code and tests exist), **partial**, **missing**, **to c
 | 7.6 | Tickets, review moderation, targeted notices | works | R25.7, R25.8 |
 | 7.7 | Banners, areas, referrals, feature flags | works | R25.6, R21 |
 | 7.8 | App versions and update prompt | works | The web app prompts after a service worker update. `AndroidUpdate.tsx`: an Android app older than `ANDROID_PLAY_BUILD` (`src/lib/android-update.ts`) gets a Google Play link it can put off for 3 days; it never blocks. Raise that number by hand after each Play release; it starts at 110, the first one, so nobody is asked yet. The build shows at the end of «حسابي». The APK on `/app` is the older Chrome-based app and is not asked |
-| 8 | Whole-product review | to check | Launch phase 05 in [LAUNCH.md](LAUNCH.md) covers the journeys |
+| 8 | Whole-product review | partial | Reviewed 2026-12-24, point by point in «Section 8» below. One gap was built (new shops to their first work). What is open is already a launch task: the installed web app and Android on real phones |
 
-Count: 33 works, 4 partial, 1 missing, 1 to check, out of 39 (85% works).
+Count: 33 works, 5 partial, 1 missing, out of 39 (85% works).
+
+## Section 8, point by point (2026-12-24)
+
+Checked against the code, its tests and the launch log. «Works» means code and tests exist; «open» names the launch task that still has to confirm it.
+
+| Point | State | Evidence |
+|---|---|---|
+| Customer: first booking, prices, times | works | L05-04, L05-05 |
+| Customer: search by place, city and map | open | L05-03, partly checked |
+| Customer: turn and waiting, chat, reminder, cancel | works | L05-06 |
+| Customer: book again, favourites | works | «احجز تاني» in `CustomerHome.tsx` and the bookings page, `Favorites.tsx` |
+| Customer: notifications | open | Web push works. Android notifications wait for the Firebase keys (owner), L05-19 |
+| Customer: complaint and review after the service | works | `SupportTickets.tsx`, R25.8; `RatePrompt.tsx`, L05-07 |
+| Customer: no internet | open | Offline page and update work (R29.2); a real installed app is L05-18 |
+| Barber: desk, walk-in customer, quick sale also offline | works | L05-11, `quick-sale.spec.ts` |
+| Barber: no clashing bookings, chairs, staff, services | works | L05-04, L05-10 |
+| Barber: closing the day, accounts, credit | works | R12.3, R12.4, `Debts.tsx`, `day-summary.spec.ts` |
+| Barber: shop link and QR for the door | works | `DoorQrPoster.tsx`, `door-qr.spec.ts` |
+| Barber: training and first setup | works | `GuidedTour.tsx`, `BarberGuide.tsx`, `setup-guide.spec.ts`, L05-09 |
+| Growth: first booking of a customer | works | `admin_activity.journey` (3.4) |
+| Growth: first work of a shop, and where shops stop | works | Added now: `shop_journey` (`20261223233420_activity_shop_journey.sql`), in the admin card «النشاط والرجوع» |
+| Growth: invites by customers and shops | works | R21, `ReferralCard.tsx` |
+| Growth: campaigns, store page, web pages | partial | Sources of visits and new shops are counted (3.2). Installs from Google Play stay in Play Console (3.1) |
+| Trust: accounts, branches kept apart | works | L03, L05-12 |
+| Trust: backup | works | Nightly, and by hand before each production migration |
+| Trust: restore drill | works | 2026-12-24, into an isolated database, L06-05. Shop photos are in the nightly backup too |
+| Trust: errors and uptime watched | works | Sentry, `uptime.yml`, L06-01, L06-02, L06-04 |
+| Trust: speed, phone and computer | open | L04-11 and L04-13 done; the full pass is L05-17 |
+| Trust: privacy, deleting an account, support | works | L05-08, R8.12, R24.3 |
 
 ## Definitions used by the report
 

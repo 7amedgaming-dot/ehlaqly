@@ -40,6 +40,8 @@ export type HomeStatus = {
   visible: boolean;
   hidden_reasons: string[];
   sub: { state: string; ends_at: string | null; days_left: number | null; auto_renew: boolean } | null;
+  /** the shop rules froze the shop (AC-05); only the owner gets it */
+  freeze?: { kind: 'quiet' | 'reply'; can_lift: boolean; appeal: string | null; days?: number; asked?: number; missed?: number } | null;
   hide: string[];
   /** this person's own card order (R7.5); empty = the default order */
   order?: string[];
