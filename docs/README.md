@@ -38,4 +38,5 @@ What each document is for. **Update only the trackers**; the rest are references
 | Area | Files |
 | --- | --- |
 | Hosting and deploys | [railway.md](railway.md), [ROLLBACK_PLAN.md](ROLLBACK_PLAN.md), [CLOUD_STAGING_MIGRATIONS.md](CLOUD_STAGING_MIGRATIONS.md), [SELF_HOSTED_RUNNER_GUIDE.md](SELF_HOSTED_RUNNER_GUIDE.md) |
-| Mobile apps | [android-app.md](android-app.md), [google-play.md](google-play.md), [google-play-listing.md](google-play-listing.md), [app-store.md](app-store.md) |
+| Mobile apps | [android-app.md](android-app.md), [google-play.md](google-play.md), [google-play-listing.md](google-play-listing.md), [app-store.md](app-store.md), [play/](play/) (icon, cover and screenshots) |
+| User guide and marketing | [public/guide/ehlaqly-guide.pdf](../public/guide/ehlaqly-guide.pdf) (customers and shops), [guide/ehlaqly-admin-guide.pdf](guide/ehlaqly-admin-guide.pdf) (admin team), [how they are made](../scripts/guide/README.md), [MARKETING_PLAN.md](MARKETING_PLAN.md) |

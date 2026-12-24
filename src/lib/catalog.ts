@@ -58,8 +58,6 @@ export const PLAN_COPY: Record<PlanKey, { blurb: string; extras: string[] }> = {
   chain: { blurb: 'كل مميزات «الاحترافي» لصالون كبير أو أكتر من فرع.',
     extras: ['كل مميزات «الاحترافي»', 'تقارير وإدارة الفروع', 'تخصيص شكل المحل والفاتورة'] },
 };
-/** Features every plan has. */
-export const PLAN_BASICS = ['حجز الزباين من الأبليكيشن', 'طلبات الحجز على الموبايل'];
 export const formatPlanEgp = (amount: number) => `${amount.toLocaleString(uiLocale())} جنيه`;
 
 /** A service's name: the fixed list, or a shop's own extra service (key «c<id>:<name>» carries its name). */
