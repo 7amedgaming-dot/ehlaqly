@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { openFixture, useFixture } from './fixtures';
+import { openFixture, useFixture as fixture } from './fixtures';
 
 /**
  * The location sheet (LocationGate). The device is faked in the page: what it allows, whether its service is on and what a
@@ -18,7 +18,7 @@ const SHOP = (id: string, name: string, distanceKm: number) => ({ id, slug: id, 
   isOpen: true, freeChairs: 1, queueLen: 0, minPrice: 80, photo: null, photos: [], services: [], serviceNames: [], featured: false, featuredOrder: null, opensAt: null, rating: null, ratingCount: 0, google: null });
 
 async function setUp(context: BrowserContext, device: Device, { app = false, lang = 'ar' } = {}) {
-  await useFixture(context, 'customer', (name, route) => (name === 'areas_live'
+  await fixture(context, 'customer', (name, route) => (name === 'areas_live'
     ? route.fulfill({ json: [{ name: 'المعادي', lat: 29.96, lng: 31.25, governorate: 'cairo', gov_name: 'القاهرة', city: 1 }] }) : undefined), { askLocation: true });
   const nearby: URLSearchParams[] = [];
   await context.route('**/api/nearby**', (route) => {
