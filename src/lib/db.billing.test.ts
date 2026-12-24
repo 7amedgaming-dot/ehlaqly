@@ -13117,6 +13117,38 @@ describe('site visits for the admin (V4 3.2)', () => {
   });
 });
 
+describe('open now for the admin (Admin 4.0, 4.2أ)', () => {
+  it('counts devices by kind in the last full five minutes, stores no identity, for the team only', async () => {
+    await as(OWNER);
+    expect(await fails('select admin_live_now()')).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    const read = async () => (await one<{ r: { open: object | null; hour: Record<string, number> } }>('select admin_live_now() as r'))!.r;
+    await db.query('begin');
+    try {
+      await db.query('delete from open_now');
+      expect((await read()).open).toBeNull();   // never counted: unknown, not 0
+      await db.query(`insert into open_now (slot, kind, n) values (now() - interval '2 days', 'visitor', 9)`);
+      await db.query(`select open_now_count('customer'), open_now_count('customer')`);
+      expect((await db.query(`select kind, n, slot = date_bin('5 minutes', now(), 'epoch') as now from open_now`)).rows).toEqual([{ kind: 'customer', n: 2, now: true }]);
+      expect((await read()).open).toBeNull();   // these five minutes are not over yet
+      await db.query(`insert into open_now (slot, kind, n) values (date_bin('5 minutes', now(), 'epoch') - interval '10 minutes', 'barber', 7)`);
+      expect((await read()).open).toEqual({ customers: 0, barbers: 0, visitors: 0 });   // the counter works and nobody was there
+      await db.query(`insert into open_now (slot, kind, n) values (date_bin('5 minutes', now(), 'epoch') - interval '5 minutes', 'barber', 3)`);
+      const r = await read();
+      expect(r.open).toEqual({ customers: 0, barbers: 3, visitors: 0 });
+      expect(Object.keys(r.hour).sort()).toEqual(['bookings', 'customers', 'finished', 'shops']);
+      expect((await db.query(`select column_name from information_schema.columns where table_name = 'open_now' order by 1`)).rows.map((c) => (c as { column_name: string }).column_name)).toEqual(['kind', 'n', 'slot']);
+    } finally { await db.query('rollback'); }
+    expect(await fails(`select open_now_count('admin')`)).toMatch(/check/);
+    await as(null);
+    for (const role of ['anon', 'authenticated']) {
+      expect(await one(`select has_function_privilege($1,'public.open_now_count(text)','EXECUTE') as x, has_table_privilege($1,'public.open_now','SELECT') as r,
+        has_function_privilege($1,'public.admin_live_now()','EXECUTE') as a`, [role])).toEqual({ x: false, r: false, a: role === 'authenticated' });
+    }
+    expect(await one(`select has_function_privilege('service_role','public.open_now_count(text)','EXECUTE') as x`)).toEqual({ x: true });
+  });
+});
+
 describe('app downloads and installs for the admin (V4 3.1)', () => {
   it('adds up only the install kinds of the period, per device, for the team only', async () => {
     await as(OWNER);

@@ -37,6 +37,10 @@ for (const lang of ['ar', 'en'] as const) for (const width of [320, 1280]) {
     await expect(value('profit')).toHaveText(num(-500));
     await expect(value('ads')).toHaveText(num(2500));
     await expect(value('sales')).toHaveText(num(14));
+    const live = page.getByRole('region', { name: lang === 'ar' ? 'فاتح دلوقتي' : 'Open now' });
+    await expect(live.locator('[data-live="customers"] b')).toHaveText(num(12));
+    await expect(live.locator('[data-live="visitors"] b')).toHaveText(num(0));
+    await expect(live.locator('[data-live="hour"]')).toContainText(num(6));
     const decisions = page.getByRole('region', { name: lang === 'ar' ? 'قرارات النهارده' : "Today's decisions" });
     await expect(decisions).toContainText(lang === 'ar' ? 'مفيش حاجة وصلت لحد التنبيه' : 'Nothing has reached its alert level');
     expect((await decisions.boundingBox())!.y).toBeLessThan((await box.boundingBox())!.y);
@@ -109,4 +113,20 @@ test('admin card order is saved to the account, and a failed save says so', asyn
   await page.getByRole('checkbox', { name: 'محل دافع', exact: true }).check();
   await expect(page.getByRole('alert').filter({ hasText: 'ما اتحفظش على حسابك' })).toBeVisible();
   await expect(page.locator('[data-kpi="paying"]')).toBeVisible();
+});
+
+// 4.2أ: a counter that can't be read is «غير متاح», never 0 people.
+test('admin open now says when it is not available', async ({ context, page }) => {
+  await useFixture(context, 'admin', (name, route) => {
+    const args = route.request().postDataJSON() ?? {};
+    if (name === 'platform_me') return route.fulfill({ json: { role: 'support', perms: ['stats'], aal_ok: true } });
+    if (name === 'admin_stats') return route.fulfill({ json: stats(args.p_from, args.p_to) });
+    if (name === 'admin_ops_summary') return route.fulfill({ json: quiet });
+    if (name === 'admin_live_now') return route.fulfill({ status: 500, json: { message: 'x' } });
+    if (Object.hasOwn(adminReplies, name)) return route.fulfill({ json: adminReplies[name] });
+  });
+  await openFixture(page, '/admin#home');
+  const live = page.getByRole('region', { name: 'فاتح دلوقتي' });
+  for (const k of ['customers', 'barbers', 'visitors']) await expect(live.locator(`[data-live="${k}"] b`)).toHaveText('غير متاح');
+  await expect(live.locator('[data-live="hour"]')).toHaveCount(0);
 });
