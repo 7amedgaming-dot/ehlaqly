@@ -50,7 +50,7 @@ async function mark() {
   // maskable: the drawing stays inside the middle 80% that every launcher shows
   for (const s of [192, 512]) await (await square(s, 0.8)).toFile(at(`public/icons/maskable-${s}.png`));
   await (await square(180, 0.92)).toFile(at('public/icons/apple-touch-icon.png'));
-  await (await square(1024, 0.92)).toFile(at('ios-app/ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png'));
+  await (await square(1024, 0.92)).png({ palette: false }).toFile(at('ios-app/ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png'));
 
   // the home page shows the shop's pages beside the words: same shapes as before
   for (const [name, shot, h] of [['barber-dashboard', 'pc-dash', 463], ['barber-bookings', 'pc-requests', 484], ['barber-queue', 'pc-queue', 421]]) {
