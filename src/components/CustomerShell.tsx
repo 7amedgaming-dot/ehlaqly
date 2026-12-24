@@ -67,7 +67,7 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
           <div className="c-header-actions">{showAccountTools(path) && <HeaderTools />}</div>
         </header>
         <main ref={main} id="main" tabIndex={-1} className="c-main">{children}</main>
-        {me?.loggedIn && me.role === 'customer' && <Assistant role="customer" />}
+        {me?.loggedIn && me.role === 'customer' && <Assistant role="customer" button={tab === 2} />}
       </div>
     </LocationGate></CustomerOnly>
   );
