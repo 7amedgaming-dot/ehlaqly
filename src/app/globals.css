@@ -457,7 +457,7 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
 @media print {
   .print-area.plan-invoice { place-content: start stretch; padding: 12mm; border: 0; box-shadow: none; background: #fff; color: #000; }
 }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .flip { transform: scaleX(-1); }
 
 /* ---------- repeat booking, favorites, packages ---------- */

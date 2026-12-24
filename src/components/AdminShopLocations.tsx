@@ -12,6 +12,7 @@ import { Loading } from '@/components/ui';
 import ShopPlace, { EMPTY_PLACE, type Place } from '@/components/barber/ShopPlace';
 import type { MapPoint } from './MapView';
 import Icon from './Icon';
+import { scrollMotion } from '@/lib/prefs';
 
 const MapView = dynamic(() => import('./MapView'), { ssr: false });
 
@@ -151,7 +152,7 @@ export default function AdminShopLocations({ canEdit }: { canEdit: boolean }) {
       </div>
 
       <MapView label={t('خريطة مواقع المحلات')} height={320} cluster points={points}
-        onPick={(id) => document.getElementById(`loc-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })} />
+        onPick={(id) => document.getElementById(`loc-${id}`)?.scrollIntoView({ behavior: scrollMotion(), block: 'center' })} />
 
       {edit && <div className="card grid gap-2" role="dialog" aria-label={t('تعديل مكان {name}', { name: edit.row.name })}>
         <b>{t('تعديل مكان «{name}»', { name: edit.row.name })}</b>

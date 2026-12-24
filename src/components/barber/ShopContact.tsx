@@ -8,6 +8,7 @@ import type { ApprovalIssue } from './shop-approval';
 import { onlyPhone } from '@/lib/format';
 import { errorCode } from '@/lib/errors';
 import { call, sb } from '@/lib/sb';
+import { scrollMotion } from '@/lib/prefs';
 
 export type ShopIdentity = {
   issue: ApprovalIssue | null; lat: number | null; lng: number | null; phone: string | null;
@@ -34,7 +35,7 @@ export default function ShopContact({ shop, identity, publicListing, onSaved }: 
       if (!data) return;
       const d = data as { governorate: string | null; city_id: number | null; area: string | null; lat: number | null; lng: number | null; location_status: string };
       setLegacy(['legacy', 'invalid', 'mismatch', 'missing'].includes(d.location_status ?? ''));   // Location 2.0: also a place found wrong
-      if (location.hash === '#shop-place') { history.replaceState(null, '', location.pathname + location.search); setShowMap(true); setTimeout(() => document.getElementById('shop-place')?.scrollIntoView({ behavior: 'smooth' }), 100); }
+      if (location.hash === '#shop-place') { history.replaceState(null, '', location.pathname + location.search); setShowMap(true); setTimeout(() => document.getElementById('shop-place')?.scrollIntoView({ behavior: scrollMotion() }), 100); }
       setPlace({ governorate: d.governorate, city: d.city_id, address: d.area ?? '',
         point: d.lat === null || d.lng === null ? null : { lat: d.lat, lng: d.lng }, source: null, accuracy: null });
     });
