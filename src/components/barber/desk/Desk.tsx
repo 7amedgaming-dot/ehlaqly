@@ -25,6 +25,7 @@ import type { SetupKey, SetupStatus } from '@/components/barber/shop-setup';
 import { type ShopIdentity } from '@/components/barber/ShopContact';
 import LocationNotice from '@/components/barber/LocationNotice';
 import { type HomeStatus } from '@/components/barber/home-lib';
+import Assistant from '@/components/Assistant';
 import { BookingChatSheet, useBookingChatBadges } from '@/components/BookingChat';
 import { askConfirm } from '@/components/Dialogs';
 import { loyaltyGift } from '@/components/LoyaltyCard';
@@ -346,6 +347,8 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     <ReceiptHeader.Provider value={acc?.receipt_header ?? ''}>
     <ReceiptSettings.Provider value={{ address: acc?.receipt_address ?? '', footer: acc?.receipt_footer ?? '', paper: acc?.paper ?? '80' }}>
     <BookingChatSheet />
+    {/* the cashier screen keeps its own buttons at the bottom */}
+    {tab !== 'pos' && <Assistant key={shop.id} role="barber" shop={shop.id} />}
     <div ref={deskBox} className={`desk${tab === 'pos' ? ' wide' : ''}${simple ? ' simple' : ''}`}>
       <DeskNav tab={tab} setTab={setTab} items={barItems} badge={reqs.length} sections={sections}
         favorites={favorites.filter(m => !bar.includes(m.k))} sub={tab === 'shop' ? shopTabs : []} section={section} setSection={setSection} marketing={marketing} />

@@ -11438,8 +11438,51 @@ describe('push delivery retries (refactor PR 4)', () => {
         has_function_privilege('anon', 'push_finish(bigint[],bigint[])', 'execute') as b`)).toEqual({ a: false, b: false });
     } finally { await db.query('rollback'); }
   });
-});
 
+  it('a device whose session was ended elsewhere is forgotten before the next send (L05-18)', async () => {
+    await db.query('begin');
+    try {
+      await db.exec(`create table if not exists auth.sessions (id uuid primary key, user_id uuid)`);
+      await db.query(`update notifications set sent_at = now() where sent_at is null`);
+      await db.query(`delete from push_subs where user_id in ($1, $2)`, [C1, C2]);
+      await db.query(`delete from auth.sessions where user_id in ($1, $2)`, [C1, C2]);
+      const HERE = 'eac20261-2240-4000-8000-000000000001', LOST = 'eac20261-2240-4000-8000-000000000002', OTHER = 'eac20261-2240-4000-8000-000000000003';
+      await db.query(`insert into auth.sessions (id, user_id) values ($1, $4), ($2, $4), ($3, $5)`, [HERE, LOST, OTHER, C1, C2]);
+      const url = (name: string) => `https://fcm.googleapis.com/fcm/send/${name}`;
+      const save = async (user: string, sid: string, name: string) => {
+        await as(user);
+        await db.query(`select set_config('request.jwt.claims', $1, false)`, [JSON.stringify({ session_id: sid })]);
+        await db.query(`select push_subscribe($1, 'k', 'a')`, [url(name)]);
+        await db.query(`select set_config('request.jwt.claims', '', false)`);
+      };
+      await save(C1, HERE, 'here');
+      await save(C1, LOST, 'lost');
+      await save(C2, OTHER, 'other');
+      await db.query(`insert into push_subs (endpoint, user_id, p256dh, auth) values ($1, $2, 'k', 'a')`, [url('before'), C1]);   // saved before sessions were kept
+      await db.query(`insert into push_tokens (token, user_id) values ('l0518-token', $1)`, [C1]);
+      const left = async () => (await db.query<{ endpoint: string }>(`select endpoint from push_subs where user_id in ($1, $2) order by 1`, [C1, C2]))
+        .rows.map((r) => r.endpoint.split('/').pop());
+      const send = async () => {
+        await db.query(`insert into notifications (user_id, kind, title, body) values ($1, 'bell', 't', 'b')`, [C1]);
+        await db.query(`select push_claim(200)`);
+      };
+      await send();
+      expect(await left()).toEqual(['before', 'here', 'lost', 'other']);   // everybody signed in: nothing changes
+      await db.query(`delete from auth.sessions where id in ($1, $2)`, [LOST, OTHER]);
+      await send();
+      expect(await left()).toEqual(['before', 'here', 'other']);           // C2 has nothing to receive: not looked at
+      await save(C1, HERE, 'before');                                      // opening the site again adds the session
+      expect(await one(`select session_id from push_subs where endpoint = $1`, [url('before')])).toEqual({ session_id: HERE });
+      expect(await one(`select count(*)::int as n from push_tokens where user_id = $1`, [C1])).toEqual({ n: 1 });
+      await db.query(`delete from auth.sessions where id = $1`, [HERE]);
+      await send();
+      expect(await left()).toEqual(['other']);
+      expect(await one(`select count(*)::int as n from push_tokens where user_id = $1`, [C1])).toEqual({ n: 0 });
+      expect(await one(`select has_function_privilege('authenticated', 'push_claim(int)', 'execute') as claim,
+        has_function_privilege('authenticated', 'push_subscribe(text,text,text)', 'execute') as save`)).toEqual({ claim: false, save: true });
+    } finally { await db.query('rollback'); }
+  });
+});
 
 describe('deleted account startup and token isolation (#356)', () => {
   it('denies tombstoned RPCs and direct RLS reads/writes, preserves retries and new accounts', async () => {

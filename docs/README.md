@@ -15,6 +15,7 @@ What each document is for. **Update only the trackers**; the rest are references
 
 | File | What it holds |
 | --- | --- |
+| [../Ehlaqly AI.md](<../Ehlaqly AI.md>) | The AI assistant: how it works, providers, privacy, switching it on, what is left. |
 | [SECURITY_AUDIT.md](SECURITY_AUDIT.md) | Database functions, RLS, API routes, Launch 03 review. |
 | [../BUG_REPORT.md](../BUG_REPORT.md) | Known bugs B-xx. |
 | [../TESTING_REPORT.md](../TESTING_REPORT.md) | What was tested, where, and the result. |

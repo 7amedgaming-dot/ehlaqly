@@ -3700,6 +3700,7 @@ export type Database = {
           created_at: string
           endpoint: string
           p256dh: string
+          session_id: string | null
           user_id: string
         }
         ComputedFields: never
@@ -3708,6 +3709,7 @@ export type Database = {
           created_at?: string
           endpoint: string
           p256dh: string
+          session_id?: string | null
           user_id: string
         }
         Update: {
@@ -3715,6 +3717,7 @@ export type Database = {
           created_at?: string
           endpoint?: string
           p256dh?: string
+          session_id?: string | null
           user_id?: string
         }
         Relationships: [
