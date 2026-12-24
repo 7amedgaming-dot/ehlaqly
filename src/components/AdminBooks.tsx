@@ -12,6 +12,7 @@ import AdminReportExport, { type ReportSection } from '@/components/AdminReportE
 import AdminOutstandingInvoices, { type OutstandingInvoice } from '@/components/AdminOutstandingInvoices';
 import AdminExpenseReceipt from '@/components/AdminExpenseReceipt';
 import AdminSuppliers, { type Supplier } from '@/components/AdminSuppliers';
+import AdminSupplierBills, { type SupplierBills } from '@/components/AdminSupplierBills';
 import AdminPeriodClose from '@/components/AdminPeriodClose';
 import AdminFixedExpenses, { CAT, validExpense } from '@/components/AdminFixedExpenses';
 
@@ -62,6 +63,7 @@ export default function AdminBooks() {
   const [f, setF] = useState({ category: 'hosting', amount: '', note: '', treasury: '', supplier: '' });
   // null: the server has no suppliers yet (before the migration); the rest of the books still works
   const [suppliers, setSuppliers] = useState<Supplier[] | null>(null);
+  const [bills, setBills] = useState<SupplierBills | null>(null);   // the same: null before its migration
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   // one request id per expense draft: a retry after a lost reply returns the same row instead of a second expense
@@ -91,6 +93,9 @@ export default function AdminBooks() {
       .catch((e) => { if (active) setLedgerErr((e as Error).message); });
     void callOr<{ suppliers: Supplier[] } | null>('admin_suppliers', { p_from: span.from, p_to: span.to }, async () => null)
       .then((value) => { if (active) setSuppliers(value && Array.isArray(value.suppliers) ? value.suppliers : null); })
+      .catch((e) => { if (active) setErr((e as Error).message); });
+    void callOr<SupplierBills | null>('admin_supplier_bills', {}, async () => null)
+      .then((value) => { if (active) setBills(value && Array.isArray(value.bills) ? value : null); })
       .catch((e) => { if (active) setErr((e as Error).message); });
     return () => { active = false; };
   }, [span, revision]);
@@ -136,6 +141,7 @@ export default function AdminBooks() {
     { title: t('طريقة الدفع'), headers: [t('الطريقة'), t('جنيه'), t('فواتير')], rows: b.by_method.map((p) => [t(METHOD[p.method] ?? p.method), p.egp, p.n]) },
     { title: t('مصاريف المنصة'), headers: [t('الفئة'), t('جنيه')], rows: b.expenses_by_category.map((e) => [t(CAT[e.category] ?? e.category), e.amount]) },
     ...(suppliers?.length ? [{ title: t('الموردين'), headers: [t('المورد'), t('جنيه')], rows: suppliers.filter((s) => Number(s.paid) > 0).map((s) => [s.name, s.paid]) }] : []),
+    ...(bills?.suppliers.length ? [{ title: t('اللي عليك للموردين النهارده'), headers: [t('المورد'), t('جنيه'), t('منه متأخر')], rows: bills.suppliers.map((s) => [s.name, s.owed, s.overdue]) }] : []),
     { title: t('حالة الاشتراكات'), headers: [t('الحالة'), t('المحلات')], rows: Object.entries(b.shops ?? {}).map(([state, count]) => [t(STATE[state] ?? state), count]) },
   ] : [];
   return (<>
@@ -205,7 +211,10 @@ export default function AdminBooks() {
             {b.overdue.map((o) => <div key={o.id} className="between small"><span>{o.shop} · {o.plan}</span><span className="pill warn">{STATE[o.state] ?? o.state}</span></div>)}</div>}
           </div>
           </div>
-          {suppliers && <div hidden={view !== 'suppliers'}><AdminSuppliers suppliers={suppliers} onChange={refresh} /></div>}
+          {suppliers && <div hidden={view !== 'suppliers'}><div className="grid gap-3">
+            {bills && <AdminSupplierBills data={bills} suppliers={suppliers} treasuries={currentLedger?.data.treasuries ?? []} onChange={refresh} />}
+            <AdminSuppliers suppliers={suppliers} onChange={refresh} />
+          </div></div>}
           <div hidden={view !== 'expenses'}>
           <div className="grid gap-3">
           <b className="row"><Icon name="receipt" size={18} />{t('مصاريف المنصة')}</b>

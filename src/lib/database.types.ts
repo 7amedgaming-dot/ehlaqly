@@ -7956,6 +7956,16 @@ export type Database = {
         Args: { p_active: boolean; p_id: string }
         Returns: undefined
       }
+      admin_supplier_bill_add: {
+        Args: { p_amount: number; p_category: string; p_due: string; p_note?: string; p_ref?: string; p_request: string; p_supplier: string }
+        Returns: string
+      }
+      admin_supplier_bill_pay: {
+        Args: { p_amount: number; p_id: string; p_request: string; p_treasury?: string }
+        Returns: string
+      }
+      admin_supplier_bill_void: { Args: { p_id: string; p_reason: string }; Returns: undefined }
+      admin_supplier_bills: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_supplier_save: {
         Args: {
           p_contact?: string
@@ -9612,6 +9622,7 @@ export type Database = {
         Returns: Json
       }
       platform_period_open: { Args: { p_day: string }; Returns: undefined }
+      platform_bill_paid: { Args: { p_bill: string }; Returns: number }
       platform_period_totals: { Args: { p_month: string }; Returns: Json }
       platform_period_until: { Args: Record<PropertyKey, never>; Returns: string }
       platform_expense_due: {
