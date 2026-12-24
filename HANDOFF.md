@@ -10,6 +10,7 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 
 ## Where things stand
 
+- User guide (2026-12-24): PDFs in `public/guide` (customers and shops) and `docs/guide` (admin team), made from the real app on demo data by [scripts/guide](scripts/guide/README.md); change `content.cjs` when a feature changes. New store pictures are in `docs/play`; the live Google Play listing still shows the old ones and the cancelled home visits until the owner uploads them. The Data safety answers must also declare the Meta Pixel ([docs/google-play-listing.md](docs/google-play-listing.md) §3).
 - #649 admin effective plan limits: production read-only verification found 0 mismatches across 91 shops; codes 1088–1091 each returned 100. No subscription records changed.
 
 - Live on Railway since 2026-12-22: `54a2ba5` (everything on `main` up to #753, with #754 and #755; migrations up to `20261222221639_payment_mail_retry_limit.sql` are on staging and production; roll back to the `528cf2a` deployment). Smoke check passed; the `*.on.aws` address the Meta Pixel calls is allowed since #753.

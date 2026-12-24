@@ -14,4 +14,7 @@ export const SOCIAL = {
 };
 
 /** احلقلي's public Google Play listing (Android app `com.ehlaqly.app`). */
+/** The full user guide (Arabic PDF, made by scripts/guide). */
+export const GUIDE_URL = '/guide/ehlaqly-guide.pdf';
+
 export const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.ehlaqly.app';
