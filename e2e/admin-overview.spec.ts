@@ -69,3 +69,44 @@ test('admin overview says unavailable, and never asks for money it may not see',
   expect(asked).not.toContain('admin_books');
   expect(asked).not.toContain('admin_sales_stats');
 });
+
+// 4.1ب: the card order belongs to the account, so it follows the admin to another device.
+test('admin card order is saved to the account, and a failed save says so', async ({ context, page }) => {
+  let saved: { order: string[]; hidden: string[] } | null = { order: ['live'], hidden: ['trial'] };
+  let broken = false;
+  await useFixture(context, 'admin', (name, route) => {
+    const args = route.request().postDataJSON() ?? {};
+    if (name === 'platform_me') return route.fulfill({ json: { role: 'support', perms: ['stats'], aal_ok: true } });
+    if (name === 'admin_stats') return route.fulfill({ json: stats(args.p_from, args.p_to) });
+    if (name === 'admin_ops_summary') return route.fulfill({ json: quiet });
+    if (name === 'admin_kpi_layout') return route.fulfill({ json: saved });
+    if (name === 'admin_kpi_layout_save') {
+      if (broken) return route.fulfill({ status: 500, json: { message: 'x' } });
+      saved = args.p_layout; return route.fulfill({ status: 204 });
+    }
+    if (Object.hasOwn(adminReplies, name)) return route.fulfill({ json: adminReplies[name] });
+  });
+  await page.setViewportSize({ width: 320, height: 900 });
+  await openFixture(page, '/admin#home');
+  const first = page.locator('[data-admin-kpis] .kpi').first();
+  await expect(first).toHaveAttribute('data-kpi', 'live');   // nothing on this device: it came from the account
+  await expect(page.locator('[data-kpi="trial"]')).toHaveCount(0);
+  await expect(page.locator('[data-read-at]')).toContainText('آخر تحديث');
+  await page.getByText('الأرقام دي بتحسب إيه؟', { exact: true }).click();
+  await expect(page.getByText('حسابات زباين اتعملت في الفترة.')).toBeVisible();
+  await expect(page.getByText('جنيه مصروف إعلانات')).toHaveCount(0);   // no books permission
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  await page.getByText('تخصيص الكروت', { exact: true }).click();
+  await page.getByRole('checkbox', { name: 'في الفترة المجانية', exact: true }).check();
+  await page.getByRole('checkbox', { name: 'محل دافع', exact: true }).uncheck();
+  await expect.poll(() => saved!.hidden).toEqual(['paying']);
+  await page.evaluate(() => localStorage.removeItem('ehlaqly:admin-kpi-layout'));   // another device
+  await page.reload();
+  await expect(first).toHaveAttribute('data-kpi', 'live');
+  await expect(page.locator('[data-kpi="paying"]')).toHaveCount(0);
+  broken = true;
+  await page.getByText('تخصيص الكروت', { exact: true }).click();
+  await page.getByRole('checkbox', { name: 'محل دافع', exact: true }).check();
+  await expect(page.getByRole('alert').filter({ hasText: 'ما اتحفظش على حسابك' })).toBeVisible();
+  await expect(page.locator('[data-kpi="paying"]')).toBeVisible();
+});

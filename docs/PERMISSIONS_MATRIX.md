@@ -21,7 +21,7 @@ Built in `20261212000221_platform_roles_mfa_audit.sql`. The database decides: ev
 
 | Permission | What it opens | Super admin | Admin | Support | Accountant | Marketing |
 |---|---|---|---|---|---|---|
-| `stats` | `admin_stats` | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `stats` | `admin_stats`, `admin_kpi_layout`, `admin_kpi_layout_save` (own card order only) | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `shops.read` | `admin_shops`, `admin_pending_shops` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `shops.edit` | `admin_set_verified`, `admin_review_shop`, `admin_set_badge`, `admin_set_everywhere`, `admin_set_review_suggestions`, `admin_leads*`, `admin_lead_notes`, `admin_lead_note_add`, `admin_do_not_contact` (sales leads, V4 7.2), `admin_sales_stats` (V4 7.3); admin rights inside any shop (`is_admin()` in `require_staff` and RLS) | ✓ | ✓ | – | – | – |
 | `shops.assist` (sensitive) | `admin_shop_draft_create`, `admin_shop_draft_invite`, `admin_shop_draft_cancel`; may be given to a custom role | ✓ | ✓ | – | – | – |
