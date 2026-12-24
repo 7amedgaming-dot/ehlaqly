@@ -48,6 +48,8 @@ const FINANCE_VIEWS: { key: FinanceView; label: string; icon: string }[] = [
   { key: 'invoices', label: 'الفواتير', icon: 'receipt' },
   { key: 'reports', label: 'التقارير', icon: 'chart' },
 ];
+// Supplier bills (A4-06, #841) are on hold: the owner stopped them on 2026-12-24. Set to true only on their word.
+const SUPPLIER_BILLS_ON: boolean = false;
 type Range = 'today' | 'yesterday' | '7d' | '14d' | '30d' | 'month' | '3m' | 'year';
 
 /** احلقلي's own books: plan revenue, MRR, discounts, unpaid and overdue shops, platform expenses and profit. */
@@ -63,7 +65,7 @@ export default function AdminBooks() {
   const [f, setF] = useState({ category: 'hosting', amount: '', note: '', treasury: '', supplier: '' });
   // null: the server has no suppliers yet (before the migration); the rest of the books still works
   const [suppliers, setSuppliers] = useState<Supplier[] | null>(null);
-  const [bills, setBills] = useState<SupplierBills | null>(null);   // the same: null before its migration
+  const [bills, setBills] = useState<SupplierBills | null>(null);   // null: hidden, or before its migration
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   // one request id per expense draft: a retry after a lost reply returns the same row instead of a second expense
@@ -94,7 +96,7 @@ export default function AdminBooks() {
     void callOr<{ suppliers: Supplier[] } | null>('admin_suppliers', { p_from: span.from, p_to: span.to }, async () => null)
       .then((value) => { if (active) setSuppliers(value && Array.isArray(value.suppliers) ? value.suppliers : null); })
       .catch((e) => { if (active) setErr((e as Error).message); });
-    void callOr<SupplierBills | null>('admin_supplier_bills', {}, async () => null)
+    if (SUPPLIER_BILLS_ON) void callOr<SupplierBills | null>('admin_supplier_bills', {}, async () => null)
       .then((value) => { if (active) setBills(value && Array.isArray(value.bills) ? value : null); })
       .catch((e) => { if (active) setErr((e as Error).message); });
     return () => { active = false; };
