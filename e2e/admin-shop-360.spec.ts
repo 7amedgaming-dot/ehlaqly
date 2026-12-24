@@ -20,6 +20,9 @@ for (const lang of ['ar', 'en'] as const) {
     const tabs = panel.getByRole('tablist');
     await expect(tabs.getByRole('tab')).toHaveCount(5);
     await expect(panel.getByText('facebook · landing')).toBeVisible();
+    await expect(panel).toContainText(lang === 'ar' ? /آخر استخدام للتطبيققبل ٩ أيام/ : /Last used the app9 days ago/);
+    await expect(panel).toContainText(lang === 'ar' ? 'متجمد من' : 'Frozen since');
+    if (process.env.SHOTS) await panel.screenshot({ path: `${process.env.SHOTS}/shop-${lang}.png` });
     for (const [i, text] of [[1, /أحمد عبد العزيز|أحمد/], [2, /حلاقة ممتازة/], [3, /الباقة الاحترافية/], [4, /محمد عبد الرحمن/]] as const) {
       await tabs.getByRole('tab').nth(i).click();
       await expect(tabs.getByRole('tab').nth(i)).toHaveAttribute('aria-selected', 'true');

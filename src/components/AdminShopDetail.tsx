@@ -20,6 +20,7 @@ type Detail = {
   team: number; chairs: number; branches: number; bookings_total: number; bookings_30d: number;
   last_booking_at: string | null; last_sale_at: string | null; rating_avg: number; rating_count: number;
   signup_source?: Record<string, string> | null;
+  last_use?: { day: string | null; ago: number | null; since: string | null }; frozen_at?: string | null;
   setup: { photo: boolean; hours: boolean; services: boolean; phone: boolean };
   invoices?: { id: string; number: number | null; plan: string; cycle: string; egp: number; status: string; created_at: string }[];
 };
@@ -56,6 +57,9 @@ export function AdminShopDetail({ shop, onClose }: { shop: string; onClose: () =
     closeRef.current?.focus();
   }, []);
   const source = ['utm_source', 'utm_medium', 'utm_campaign', 'ref'].map((k) => d?.signup_source?.[k]).filter(Boolean).join(' · ');
+  const used = (u: NonNullable<Detail['last_use']>) => u.day
+    ? `${new Intl.RelativeTimeFormat(uiLocale(), { numeric: 'auto' }).format(-(u.ago ?? 0), 'day')} · ${when(u.day)}`
+    : u.since ? tr('مش معروف. بنسجّل من {day}', { day: when(u.since) }) : tr('مش معروف');
   const INV: Record<string, string> = { pending: tr('مستنية'), paid: tr('مدفوعة'), failed: tr('اترفضت'), void: tr('اتلغت') };
   const SETUP: [keyof Detail['setup'], string][] = [['photo', 'صورة المحل'], ['hours', 'مواعيد الشغل'], ['services', 'الخدمات والأسعار'], ['phone', 'رقم صاحب المحل']];
   return (
@@ -78,6 +82,7 @@ export function AdminShopDetail({ shop, onClose }: { shop: string; onClose: () =
             {d.badge && <span className="pill app"><Icon name="shield" size={13} />{tr('موثّق')}</span>}
             {d.admin_suspended && <span className="pill busy">{tr('المحل معلّق')}</span>}
             {d.admin_hidden && <span className="pill warn">{tr('المحل مخفي عن الزبائن')}</span>}
+            {d.frozen_at && <span className="pill busy">{tr('متجمد من {day}', { day: when(d.frozen_at) })}</span>}
             {d.main_shop_id && <span className="pill">{tr('فرع')}</span>}
           </div>
           <dl className="kv">
@@ -107,6 +112,7 @@ export function AdminShopDetail({ shop, onClose }: { shop: string; onClose: () =
             <div className="kpi"><b className="num">★ {Number(d.rating_avg).toFixed(1)}</b><span>{tr('{n} تقييم', { n: num(d.rating_count) })}</span></div>
           </div>
           <dl className="kv">
+            {d.last_use && <><dt>{tr('آخر استخدام للتطبيق')}</dt><dd>{used(d.last_use)}</dd></>}
             <dt>{tr('آخر حجز')}</dt><dd>{when(d.last_booking_at)}</dd>
             <dt>{tr('آخر فاتورة كاشير')}</dt><dd>{when(d.last_sale_at)}</dd>
             <dt>{tr('الفروع')}</dt><dd className="num">{num(d.branches)}</dd>
