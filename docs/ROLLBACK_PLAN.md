@@ -90,8 +90,10 @@ First full pass: run 51472085184 (2026-12-24): 211 tables, 2,207 grants. Before 
 steps below lost `subscription_v2` (the plans of the shops), the trigger on `auth.users` and the
 closed-by-default rule for new functions; they are corrected.
 
-It does not prove two things: that the owner's private key opens the encrypted file, and the restore into a
-real Supabase project, whose own `auth` and `storage` tables are already there (last done 2026-12-08).
+It does not prove two things. That the private key opens the encrypted file: checked by hand on 2026-12-24 with
+the new key and backup `ehlaqly-20261224-0026` (checksum OK, opens to a valid `PGDMP` file); repeat it after any
+key change. And the restore into a real Supabase project, whose own `auth` and `storage` tables are already
+there (last done 2026-12-08).
 
 ### Restore (into staging first, never straight into production)
 
