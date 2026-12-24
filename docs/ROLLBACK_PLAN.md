@@ -37,8 +37,11 @@ Actions → «Nightly backup» → Run workflow):
   than 50 public tables.
 - Encrypted with `openssl cms` (AES-256) to the certificate `scripts/backup-cert.pem`. The plain dump is
   shredded on the runner; only the encrypted file and its SHA-256 are kept, as a workflow artifact for 30 days.
-- Files in the `shop-photos` bucket are not in the dump (only their list). On 2026-12-24 the
-  list held 200 photos (35 MB): losing the bucket would lose them. Open gap.
+- The dump holds only the list of the `shop-photos` files. The files themselves are a second artifact of the same run,
+  `<name>-photos` (from 2026-12-24, encrypted the same way): the run goes red if a photo is missing or its size differs.
+  Other buckets are not copied; the run warns when one holds files (`booking-chat` is empty today).
+  To put them back: decrypt as in step 2 below, `tar -xf`, then upload each file to the same path in `shop-photos`
+  (Storage API with the service key and `x-upsert: true`). Uploading them back has not been rehearsed.
 - Setup, once: repository secret `BACKUP_DATABASE_URL` = the Supabase **session** pooler URL (Supabase →
   Connect → Session pooler, port 5432).
 - **Key changed on 2026-12-24.** The first private key (2026-12-08) could not be found on the computer, so backups made
