@@ -118,8 +118,10 @@ export default function AdminFixedExpenses({ from, to, revision, treasuries, onC
         <input className="input" maxLength={80} disabled={busy} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder={t('اسم المصروف (مثلاً: Railway)')} aria-label={t('اسم المصروف')} />
         <div className="chips">{Object.entries(CAT).map(([k, v]) => <button key={k} type="button" className={`chip${f.category === k ? ' on' : ''}`} disabled={busy} aria-pressed={f.category === k} onClick={() => setF({ ...f, category: k })}>{t(v)}</button>)}</div>
         <div className="two-inputs">
-          <input className="input num" dir="ltr" inputMode="decimal" maxLength={16} disabled={busy} value={f.amount} onChange={(e) => setF({ ...f, amount: latinDigits(e.target.value).replace(/٫/g, '.') })} placeholder={t('المبلغ الشهري بالجنيه')} aria-label={t('المبلغ الشهري بالجنيه')} />
-          <input className="input num" dir="ltr" inputMode="numeric" maxLength={2} disabled={busy} value={f.due_day} onChange={(e) => setF({ ...f, due_day: latinDigits(e.target.value) })} aria-label={t('يوم الاستحقاق في الشهر (1–31)')} placeholder={t('يوم الاستحقاق في الشهر (1–31)')} />
+          <label className="field"><span className="small muted">{t('المبلغ الشهري بالجنيه')}</span>
+            <input className="input num" dir="ltr" inputMode="decimal" maxLength={16} disabled={busy} value={f.amount} onChange={(e) => setF({ ...f, amount: latinDigits(e.target.value).replace(/٫/g, '.') })} aria-label={t('المبلغ الشهري بالجنيه')} /></label>
+          <label className="field"><span className="small muted">{t('يوم الاستحقاق في الشهر (1–31)')}</span>
+            <input className="input num" dir="ltr" inputMode="numeric" maxLength={2} disabled={busy} value={f.due_day} onChange={(e) => setF({ ...f, due_day: latinDigits(e.target.value) })} aria-label={t('يوم الاستحقاق في الشهر (1–31)')} /></label>
         </div>
         <div className="two-inputs">
           <label className="field"><span className="small muted">{t('من شهر')}</span>
