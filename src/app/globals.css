@@ -782,11 +782,12 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
 .day-net b { font-size: 2rem; font-weight: 800; }
 .kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
 a.kpi { color: inherit; text-decoration: none; }
+[id^="admin-"].card { scroll-margin-top: 96px; }
 .quality { grid-template-columns: minmax(0, 1fr); }
 .quality > * { min-width: 0; }
 .quality details > * + * { margin-top: 8px; }
 .quality summary { cursor: pointer; font-weight: 700; padding: 10px 0; }
-.quality .kpi { align-content: start; }
+.quality .kpi, .kpi[data-overview] { align-content: start; }
 .quality-filters { display: flex; flex-wrap: wrap; gap: 8px; }
 .quality-filters .input { width: auto; flex: 1 1 160px; min-width: 0; }
 /* Filters share a line when there is room; the search keeps the most of it. */
