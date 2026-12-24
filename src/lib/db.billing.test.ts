@@ -14707,6 +14707,71 @@ describe('shop rules, watching only (V4 2.6, AC-04, shop_rules_watch.sql)', { ti
   });
 });
 
+describe('subscription report (Admin 4.0, 4.6ب)', () => {
+  type R = { trial: { paid: number; left: number }; renewal: { renewed: number; waiting: number; lost: number }; ended: number; no_reason: number;
+    reasons: { reason: string; n: number }[]; fixed_monthly: number; paying: number; break_even: { plan: string; egp: number; shops: number | null }[] };
+  const report = async () => (await one<{ r: R }>(`select admin_subscription_report(${CAIRO_TODAY} - 30, ${CAIRO_TODAY}) as r`))!.r;
+
+  it('only the finance team reads it, for a sane range', async () => {
+    await as(OWNER);
+    expect(await fails(`select admin_subscription_report(${CAIRO_TODAY}, ${CAIRO_TODAY})`)).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    expect(await fails(`select admin_subscription_report(${CAIRO_TODAY}, ${CAIRO_TODAY} - 1)`)).toMatch(/المدة مش مظبوطة/);
+    expect((await one<{ a: boolean; b: boolean }>(`select has_function_privilege('anon', 'admin_subscription_report(date, date)', 'execute') as a,
+      has_function_privilege('authenticated', 'admin_subscription_report(date, date)', 'execute') as b`))!).toEqual({ a: false, b: true });
+  });
+
+  it('counts free periods, renewals, reasons and the break-even point', async () => {
+    await db.query('begin');
+    try {
+      await as(ADMIN);
+      const before = await report();
+      const ids: string[] = [];
+      for (let i = 0; i < 6; i++) {
+        const u = `00000000-0000-0000-0000-0000000046b${i}`;
+        await db.query('insert into auth.users values ($1)', [u]);
+        await as(u);
+        ids.push((await one<{ id: string }>(`select register_owner('صاحب تقرير', '0106600460${i}', 'صالون تقرير ${i}', 'الهرم', 29.99, 31.15, '', array['مالك'], '{"hair":80}'::jsonb) as id`))!.id);
+      }
+      const [free, late, renewed, lost, grace, test] = ids;
+      const sub = (shop: string, status: string, trial: string | null, end: string | null) => db.query(`insert into subscriptions (shop_id, plan, cycle, status, trial_ends_at, period_end)
+        values ($1, 'start', 'month', $2, now() + $3::interval, now() + $4::interval) on conflict (shop_id) do update set status = excluded.status, trial_ends_at = excluded.trial_ends_at,
+        period_end = excluded.period_end, trial_offer_ends_at = null`, [shop, status, trial, end]);
+      const pay = async (shop: string, settled: string, end: string, egp = 500) => (await one<{ id: string }>(`insert into invoices (shop_id, plan, cycle, usd, egp, egp_per_usd, rate_date, provider, status, settled_at, period_end)
+        values ($1, 'start', 'month', 10, $4, 50, now(), 'cash', 'paid', now() + $2::interval, date_trunc('day', now()) + $3::interval) returning id`, [shop, settled, end, egp]))!.id;
+      await db.query('reset role');
+      await sub(free, 'trial', '-5 days', null);                                       // free period ended, never paid
+      await sub(late, 'active', null, '-20 days'); await pay(late, '-50 days', '-20 days'); await pay(late, '-2 days', '28 days');   // came back after the grace days: not a renewal
+      await db.query(`update subscriptions set period_end = now() + interval '28 days' where shop_id = $1`, [late]);
+      await sub(renewed, 'active', null, '20 days'); await pay(renewed, '-40 days', '-10 days'); await pay(renewed, '-9 days', '20 days');
+      await sub(lost, 'active', null, '-15 days'); await pay(lost, '-45 days', '-15 days');
+      const refunded = await pay(lost, '-14 days', '16 days');                         // refunded in full: no renewal
+      await db.query(`insert into plan_refunds (invoice_id, egp, method, reason) values ($1, 500, 'cash', 'اختبار')`, [refunded]);
+      await sub(grace, 'active', null, '-2 days'); await pay(grace, '-28 days', '-2 days');   // first paid inside the range, still in grace
+      await sub(test, 'trial', '-5 days', null);
+      await db.query(`update profiles set phone = '01599990469' where id = (select owner_id from shops where id = $1)`, [test]);
+      expect((await one<{ t: boolean }>(`select is_test_shop($1) as t`, [test]))!.t).toBe(true);
+      await db.query(`insert into shop_crm (shop_id, lost_reason) values ($1, ' السعر ')`, [lost]);
+      await as(ADMIN);
+      const after = await report();
+      expect(after.trial).toEqual({ paid: before.trial.paid + 1, left: before.trial.left + 1 });
+      expect(after.renewal).toEqual({ renewed: before.renewal.renewed + 1, waiting: before.renewal.waiting + 1, lost: before.renewal.lost + 2 });
+      expect(after.ended - before.ended).toBe(2);   // free and lost
+      expect(after.no_reason - before.no_reason).toBe(1);
+      expect(after.reasons.find((x) => x.reason === 'السعر')!.n - (before.reasons.find((x) => x.reason === 'السعر')?.n ?? 0)).toBe(1);
+      expect(after.paying - before.paying).toBe(2);   // late and renewed
+
+      await db.query(`update platform_expense_schedules set active = false`);
+      expect((await report()).break_even.every((x) => x.shops === null)).toBe(true);
+      await db.query(`select admin_expense_schedule_save(null, 'استضافة', 'hosting', 1001, null, 1, ${CAIRO_TODAY})`);
+      const even = await report();
+      expect(Number(even.fixed_monthly)).toBe(1001);
+      expect(even.break_even.length).toBeGreaterThan(0);
+      for (const x of even.break_even) expect(x.shops).toBe(Math.ceil(1001 / x.egp));
+    } finally { await db.query('rollback'); }
+  });
+});
+
 describe('saved chats with Hamada (20261224200627_ai_saved_chats.sql)', () => {
   const A = '00000000-0000-0000-0000-00000000a1c1', B = '00000000-0000-0000-0000-00000000a1c2';
   const answer = { reply: 'رد', cards: [], links: [], actions: [], followups: [] };

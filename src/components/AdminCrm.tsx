@@ -24,6 +24,8 @@ type Tpl = { key: string; title: string; text: string };
 const CRM_STAGES: [string, string][] = [['incomplete', 'تسجيل مش مكتمل'], ['needs_review', 'محتاج مراجعة'], ['activated', 'اتفعّل'],
   ['trial_unused', 'تجربة ومش بيستخدم'], ['trial', 'في التجربة'], ['paying', 'مشترك'], ['expiring', 'قرب يخلص'], ['ended', 'خلص اشتراكه'],
   ['inactive', 'مش نشط']];
+// 4.6ب: ready reasons, so the finance report can group them; another reason can still be typed
+const LOST_REASONS = ['السعر', 'مش بيستخدم التطبيق', 'مفيش زباين كفاية من التطبيق', 'صعب في الاستخدام', 'اختار برنامج تاني', 'المحل قفل', 'مش بيرد'];
 const PRIORITY: Record<string, string> = { high: 'عالية', normal: 'عادية', low: 'قليلة' };
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
 const when = (iso: string) => new Date(iso).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short', timeZone: 'Africa/Cairo' });
@@ -194,7 +196,8 @@ function CrmPanel({ row, staff, canEdit, stageName, onClose, onSaved }: { row: R
               <input className="input" type="date" min={today()} value={f.next} onChange={(e) => setF({ ...f, next: e.target.value })} /></label>
           </div>
           <label className="field"><span className="small muted">{t('سبب عدم الاشتراك أو التجديد (لو فيه)')}</span>
-            <input className="input" maxLength={200} value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></label>
+            <input className="input" list="crm-lost-reasons" maxLength={200} value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} />
+            <datalist id="crm-lost-reasons">{LOST_REASONS.map((x) => <option key={x} value={x}>{t(x)}</option>)}</datalist></label>
           <button className="btn sm" disabled={busy} onClick={() => void run(() => call('admin_crm_save', { p_shop: row.id, p_owner: f.owner || null,
             p_priority: f.priority, p_next: f.next || null, p_reason: f.reason }), t('اتحفظت المتابعة.'))}>{t('احفظ المتابعة')}</button>
 

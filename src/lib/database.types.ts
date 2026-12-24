@@ -7959,6 +7959,7 @@ export type Database = {
         Returns: undefined
       }
       admin_custom_roles: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_subscription_report: { Args: { p_from: string; p_to: string }; Returns: Json }
       admin_customer_areas: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_customers: { Args: { p_query: string }; Returns: Json }
       admin_delete_account: { Args: { p_user: string }; Returns: Json }
