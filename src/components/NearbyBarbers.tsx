@@ -11,7 +11,7 @@ import { fmtDist } from '@/lib/format';
 import Icon from '@/components/Icon';
 import ListingsSection from '@/components/ListingsSection';
 import ShopCard, { type NearbyShop } from '@/components/ShopCard';
-import { RADII } from '@/lib/prefs';
+import { RADII, scrollMotion } from '@/lib/prefs';
 import { usePrefs } from '@/lib/prefs-context';
 import { matchesSearch } from '@/lib/search-text';
 import { GPS_MESSAGE, GPS_REFRESH_INTERVAL_MS, approximate, locate, locationMoved } from '@/lib/location';
@@ -420,7 +420,7 @@ export default function NearbyBarbers({ title, top, hero, first }: {
           <MapView label={t('خريطة الحلاقين')} cluster points={points} center={{ lat: loc.lat, lng: loc.lng, zoom: 13 }} fit={false} height={360}
             onPick={(id) => {
               if (id.startsWith('s:')) { window.location.href = `/s/${id.slice(2)}`; return; }
-              document.getElementById(`listing-${id.slice(2)}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              document.getElementById(`listing-${id.slice(2)}`)?.scrollIntoView({ behavior: scrollMotion(), block: 'center' });
             }}
             onMove={(c) => setMapMoved({ lat: c.lat, lng: c.lng })} onFail={() => setView('list')} />
           <div className="row wrap gap-2 small muted">

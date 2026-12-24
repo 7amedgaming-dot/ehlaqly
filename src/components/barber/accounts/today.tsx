@@ -9,6 +9,7 @@ import { askText } from '@/components/Dialogs';
 import { type Summary } from '../AccExtras';
 import { dayReportText, type DayReport } from '@/lib/day-report';
 import { fmt, num, type Overview, type Shift } from '../acc-lib';
+import { scrollMotion } from '@/lib/prefs';
 
 // ============================================================ اليوم والوردية
 const TRANSFERS = ['instapay', 'vodafone_cash', 'wallet', 'card'];
@@ -30,7 +31,7 @@ function DaySummary({ shopId, d, canClose }: { shopId: string; d: number; canClo
   const pay = (keys: string[]) => keys.reduce((a, k) => a + Number(day.by_pay[k] ?? 0), 0);
   const row = (l: string, v: string) => <div className="between"><span>{t(l)}</span><b className="num">{v}</b></div>;
   const closeDay = () => {
-    document.getElementById('shift-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    document.getElementById('shift-card')?.scrollIntoView({ behavior: scrollMotion(), block: 'center' });
     document.getElementById('shift-counted')?.focus({ preventScroll: true });
   };
   return (
