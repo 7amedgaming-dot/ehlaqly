@@ -32,6 +32,7 @@ jobs:
           sparse-checkout: |
             scripts/backup-cert.pem
             scripts/restore-drill.sh
+            scripts/restore-grants.sql
           sparse-checkout-cone-mode: false
 
       - name: Install pg_dump 17
