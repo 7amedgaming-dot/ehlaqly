@@ -157,16 +157,17 @@ const TOOLS: Record<string, Tool> = {
   },
   get_bookings_report: {
     roles: ['admin'], perm: 'bookings.read', params: PERIOD,
-    about: 'الحجوزات على المنصة: العدد حسب الحالة والمصدر، نسبة الإلغاء والغياب، متوسط الانتظار.',
+    about: 'الحجوزات على المنصة: العدد حسب الحالة (اتلغى، اترفض، ما اتردش عليه، مجاش) والمصدر، متوسط الانتظار.',
     async run(c, a) {
-      const p = period(c, a), d = await rpc(c, 'admin_booking_report', p);
+      const p = period(c, a), d = await rpc(c, 'admin_booking_report', p), by = obj(d.by_status);
       return {
         data: {
-          ...pick(d, ['total', 'by_status', 'by_source', 'cancel_pct', 'no_show_pct', 'avg_wait_min', 'late_now']),
+          ...pick(d, ['total', 'by_status', 'by_source', 'avg_wait_min', 'late_now']),
+          cancelled_rejected_or_expired_pct_of_all: d.cancel_pct, no_show_pct_of_all: d.no_show_pct,
           // the reason a barber typed can name a customer, so it stays on the booking's page
           note: 'rejected = الحلاق رفض، expired = وقت الطلب خلص من غير رد من الحلاق، cancelled = اتلغى. أسباب الرفض والإلغاء مش في التقرير ده: قول إنها مكتوبة في تفاصيل كل حجز في صفحة الحجوزات، ومتخمنهاش.',
         },
-        card: { title: 'الحجوزات', period: span(p), rows: [['الكل', n(d.total)], ['نسبة الإلغاء', `${n(d.cancel_pct)}%`], ['نسبة الغياب', `${n(d.no_show_pct)}%`]] },
+        card: { title: 'الحجوزات', period: span(p), rows: [['الكل', n(d.total)], ['اتلغى', n(by.cancelled)], ['اترفض', n(by.rejected)], ['ما اتردش عليه', n(by.expired)], ['مجاش', n(by.no_show)]] },
         links: [{ label: 'الحجوزات', href: '/admin#bookings' }],
       };
     },

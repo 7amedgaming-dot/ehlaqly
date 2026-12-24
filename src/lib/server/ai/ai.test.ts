@@ -140,8 +140,10 @@ describe('tools', () => {
   });
   it('says what the reports cannot explain, and never sends a typed reason', async () => {
     const admin = (d: unknown) => ctx('admin', () => d, { perms: ['bookings.read', 'books'] });
-    const bookings = await runTool(admin({ total: 114, by_status: { rejected: 1 }, rows: [{ reason: 'زبون سري' }] }), 'get_bookings_report', '{}');
+    const bookings = await runTool(admin({ total: 114, by_status: { cancelled: 4, rejected: 1, expired: 15, no_show: 8 }, cancel_pct: 17.5, rows: [{ reason: 'زبون سري' }] }), 'get_bookings_report', '{}');
     expect(bookings.data).toMatchObject({ total: 114, note: expect.stringContaining('متخمنهاش') });
+    expect(bookings.data).toMatchObject({ cancelled_rejected_or_expired_pct_of_all: 17.5 });
+    expect(bookings.card?.rows).toEqual([['الكل', '114'], ['اتلغى', '4'], ['اترفض', '1'], ['ما اتردش عليه', '15'], ['مجاش', '8']]);
     expect(JSON.stringify(bookings)).not.toContain('زبون سري');
     const books = await runTool(admin({ revenue_egp: 0, invoices: 0 }), 'get_financial_report', '{}');
     expect(books.data).toMatchObject({ revenue_egp: 0, paid_subscription_invoices: 0, note: expect.stringContaining('مفيش محل دفع') });
