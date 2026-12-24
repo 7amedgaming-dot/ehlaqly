@@ -28,6 +28,8 @@ export const adminReplies: Record<string, unknown> = {
   admin_booking_comms_stats: { days: 7, messages: 200, images: 12, chats: 80, on_way: 30, arrived: 25, late: 4, reminders: { sent: 90, failed: 2 }, reports_open: 1 },
   admin_booking_reminders: [{ id: 1, status: 'failed', reason: 'no_device', audience: 'customer', offset_min: 60, due_at: at, slot_at: at, sent_at: null,
     attempts: 3, shop: long, booking_no: 17 }],
+  admin_customer_areas: [{ gov: 'القاهرة', gov_en: 'Cairo', city: 'المعادي', city_en: 'Maadi', live: 3, customers: 42 }, { gov: 'الجيزة', gov_en: 'Giza', city: null, city_en: null, live: 0, customers: null },
+    { gov: null, gov_en: null, city: null, city_en: null, live: 1, customers: 0 }],
   admin_geo: { shops: [{ id: shopRow.id, name: long, area: shopRow.area, lat: 30.03, lng: 31.47, plan: 'pro', state: 'live', sub: 'active', b30: 340 }],
     totals: { shops: 60, live: 50, paying: 30, bookings_30d: 3000 },
     by_area: [{ area: shopRow.area, shops: 12, live: 10, paying: 6, bookings_30d: 900, listings: 40 }],

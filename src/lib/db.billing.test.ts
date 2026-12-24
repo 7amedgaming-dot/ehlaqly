@@ -10142,6 +10142,72 @@ describe('account suspend and sign-out (20261212000344_account_suspend.sql)', ()
   });
 });
 
+describe('support rating and customer areas (Admin 4.0, 4.5ب)', () => {
+  it('only the person who opened the ticket rates it, after an answer and once it is closed', async () => {
+    await db.query('begin');
+    try {
+      await as(C1);
+      const id = (await one<{ id: string }>(`select support_ticket_create(gen_random_uuid(), 'سؤال للتقييم', 'محتاج مساعدة') as id`))!.id;
+      const read = async () => (await one<{ t: { rating: number | null; can_rate: boolean } }>(`select support_ticket_read($1) as t`, [id]))!.t;
+      const refused = async (n: number | null) => { await db.query('savepoint s'); const e = await fails(`select support_ticket_rate($1, $2)`, [id, n]); await db.query('rollback to s'); return e; };
+      await db.query(`select support_ticket_set_status($1, 'resolved')`, [id]);
+      expect(await read()).toMatchObject({ rating: null, can_rate: false });   // closed, but the team never answered
+      expect(await refused(5)).toMatch(/بعد ما الطلب يتحل/);
+      await db.query(`select support_ticket_set_status($1, 'open')`, [id]);
+      await as(ADMIN);
+      await db.query(`select support_ticket_reply($1, gen_random_uuid(), 'اتفضل')`, [id]);
+      await as(C1);
+      expect(await refused(5)).toMatch(/بعد ما الطلب يتحل/);   // answered, still open
+      await db.query(`select support_ticket_set_status($1, 'resolved')`, [id]);
+      expect((await read()).can_rate).toBe(true);
+      for (const bad of [0, 6, null]) expect(await refused(bad)).toMatch(/من نجمة/);
+      await as(ADMIN);
+      expect(await refused(1)).toMatch(/بعد ما الطلب يتحل/);   // the team cannot rate itself
+      expect(await read()).toMatchObject({ rating: null, can_rate: false });
+      type Report = { rated: number; rating_avg: number | null };
+      const report = async () => (await one<{ r: Report }>(`select admin_support_report(${CAIRO_TODAY} - 1, ${CAIRO_TODAY}) as r`))!.r;
+      const before = await report();
+      await as(C1);
+      await db.query(`select support_ticket_rate($1, 2)`, [id]);
+      await db.query(`select support_ticket_rate($1, 4)`, [id]);   // changed their mind: one rating, not two
+      expect((await read()).rating).toBe(4);
+      await as(ADMIN);
+      expect((await report()).rated).toBe(before.rated + 1);
+      if (!before.rated) expect(Number((await report()).rating_avg)).toBe(4);
+      expect((await one<{ d: { rating: number } }>(`select admin_ticket_detail($1) as d`, [id]))!.d.rating).toBe(4);
+      expect(await one(`select has_function_privilege('anon','support_ticket_rate(uuid,int)','execute') as a, has_function_privilege('authenticated','support_ticket_rate(uuid,int)','execute') as u,
+        has_function_privilege('authenticated','support_can_rate(uuid)','execute') as h`)).toEqual({ a: false, u: true, h: false });
+    } finally { await db.query('rollback'); }
+  });
+
+  it('groups customers by the place of the shop, and hides a small number', async () => {
+    type Row = { gov: string | null; city: string | null; live: number; customers: number | null };
+    await as(C1);
+    expect(await fails(`select admin_customer_areas()`)).toMatch(/مش مسموح/);
+    expect(await one(`select has_function_privilege('anon','admin_customer_areas()','execute') as a, has_function_privilege('authenticated','admin_customer_areas()','execute') as u`)).toEqual({ a: false, u: true });
+    await db.query('begin');
+    try {
+      const city = (await one<{ id: number; name: string; gov: string }>(`select c.id, c.name, g.name as gov from eg_cities c join eg_governorates g on g.code = c.governorate
+        where not exists (select 1 from shops s where s.city_id = c.id) order by c.id limit 1`))!;
+      await db.query(`update shops set city_id = $2, governorate = (select governorate from eg_cities where id = $2) where id = $1`, [shop, city.id]);
+      await db.query(`update tickets set created_at = now() - interval '91 days' where shop_id = $1`, [shop]);
+      await as(ADMIN);
+      const row = async () => (await one<{ r: Row[] }>(`select admin_customer_areas() as r`))!.r.find((x) => x.city === city.name && x.gov === city.gov);
+      expect((await row())?.customers ?? 0).toBe(0);   // older than 90 days
+      const add = async (from: number, to: number) => { for (let i = from; i <= to; i++) {
+        const u = `00000000-0000-0000-0000-00000000ca${String(i).padStart(2, '0')}`;
+        await db.query(`insert into auth.users values ($1)`, [u]);
+        await db.query(`insert into profiles (id, full_name, role) values ($1, 'زبون', 'customer') on conflict (id) do nothing`, [u]);
+        for (let k = 0; k < 2; k++) await db.query(`insert into tickets (shop_id, customer_id, name, source, services, price, duration_min, status) values ($1, $2, 'زبون', 'app', array['hair'], 100, 25, 'cancelled')`, [shop, u]);
+      } };
+      await add(1, 4);
+      expect((await row())!.customers).toBeNull();
+      await add(5, 5);
+      expect((await row())!.customers).toBe(5);   // people, not bookings
+    } finally { await db.query('rollback'); }
+  });
+});
+
 describe('geo dashboard (20261212000345_admin_geo_dashboard.sql)', () => {
   const G_OWNER = '00000000-0000-0000-0000-0000000002fc';
   let near = '';

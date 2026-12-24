@@ -7,7 +7,7 @@ import { call } from '@/lib/sb';
 
 type Status = 'open' | 'resolved';
 type Ticket = { id: string; subject: string; updated_at: string; status: Status };
-type Thread = Ticket & { messages: { id: string; body: string; from_staff: boolean; created_at: string }[] };
+type Thread = Ticket & { rating?: number | null; can_rate?: boolean; messages: { id: string; body: string; from_staff: boolean; created_at: string }[] };
 type Page = { items: Ticket[]; hasMore: boolean };
 type Cursor = Pick<Ticket, 'id' | 'updated_at'>;
 const stamp = (value: string) => new Date(value).toLocaleString(uiLocale(), {
@@ -105,6 +105,7 @@ export default function SupportTickets({ staff = false }: { staff?: boolean }) {
             {t(creating ? 'ابعت طلب الدعم' : 'ابعت الرد')}
           </button>
         </form>}
+        {thread?.can_rate && <RateSupport key={thread.id} ticket={thread.id} saved={thread.rating ?? 0} />}
         {thread && <button type="button" className="btn sm ghost" disabled={busy} onClick={() => void changeStatus(thread.status === 'open' ? 'resolved' : 'open')}>
           {t(thread.status === 'open' ? 'اقفل طلب الدعم' : 'افتح الطلب تاني')}
         </button>}
@@ -137,5 +138,33 @@ export default function SupportTickets({ staff = false }: { staff?: boolean }) {
       </>}
       {error && <p className="err" role="alert">{error}</p>}
     </section>
+  );
+}
+
+/** 4.5ب: the person who opened the ticket rates the support, once it is closed and the team had answered. */
+function RateSupport({ ticket, saved }: { ticket: string; saved: number }) {
+  const t = useT();
+  const [stars, setStars] = useState(saved);
+  const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle');
+  const [error, setError] = useState<string | null>(null);
+  const save = async () => {
+    setState('busy'); setError(null);
+    try { await call('support_ticket_rate', { p_ticket: ticket, p_rating: stars }); setState('done'); }
+    catch (err) { setError((err as Error).message); setState('idle'); }
+  };
+  return (
+    <fieldset className="card grid gap-2 rate-card" style={{ gridTemplateColumns: 'minmax(0, 1fr)' }} disabled={state === 'busy'}>
+      <b id="rate-support">{t('الدعم ساعدك؟ قيّم الخدمة')}</b>
+      <div className="star-pick" role="radiogroup" aria-labelledby="rate-support">
+        {[1, 2, 3, 4, 5].map((n) => <label key={n} className={`rating-star${n <= stars ? ' on' : ''}`}>
+          <input className="sr-only" type="radio" name="rate-support" checked={stars === n}
+            aria-label={n === 1 ? t('نجمة واحدة') : t('نجوم التقييم: {n}', { n })} onChange={() => { setStars(n); setState('idle'); }} />
+          <span aria-hidden="true">★</span>
+        </label>)}
+      </div>
+      {state === 'done' ? <p className="note" role="status"><span>{t('شكرًا، تقييمك وصل.')}</span></p>
+        : <button type="button" className="btn sm" disabled={!stars || state === 'busy'} onClick={() => void save()}>{t('ابعت التقييم')}</button>}
+      {error && <p className="err" role="alert"><span>{error}</span></p>}
+    </fieldset>
   );
 }

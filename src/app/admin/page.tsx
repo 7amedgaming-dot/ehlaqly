@@ -21,6 +21,7 @@ import { Loading } from '@/components/ui';
 import { AdminSearch, type SearchGo } from '@/components/AdminSearch';
 const AdminShopDetail = lazy(() => import('@/components/AdminShopDetail').then((m) => ({ default: m.AdminShopDetail })));
 const AdminGeo = lazy(() => import('@/components/AdminGeo'));
+const AdminCustomerAreas = lazy(() => import('@/components/AdminCustomerAreas'));
 const AdminShopLocations = lazy(() => import('@/components/AdminShopLocations'));
 const AdminSupportDesk = lazy(() => import('@/components/AdminSupportDesk'));
 const AdminCrm = lazy(() => import('@/components/AdminCrm'));
@@ -211,7 +212,7 @@ function AdminPage() {
             {can(me, 'support.tickets') && <AdminSupportDesk />}
             {can(me, 'shops.edit') && <><AdminSupport /><AdminHelpVideos /></>}
           </>}
-          {tab === 'map' && <>{can(me, 'shops.read') && <><AdminGeo /><AdminShopLocations canEdit={can(me, 'shops.edit')} /></>}{can(me, 'listings') && <AdminListings />}</>}
+          {tab === 'map' && <>{can(me, 'shops.read') && <><AdminGeo /><AdminCustomerAreas /><AdminShopLocations canEdit={can(me, 'shops.edit')} /></>}{can(me, 'listings') && <AdminListings />}</>}
           {tab === 'marketing' && can(me, 'coupons') && <><AdminPromotions /><AdminMarketingOrders canPrices={can(me, 'plans.edit')} /></>}
           {tab === 'notices' && can(me, 'platform') && <AdminNotices />}
           {tab === 'content' && <>

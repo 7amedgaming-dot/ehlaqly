@@ -14,10 +14,10 @@ import Icon from './Icon';
 type Row = { id: string; no: number; subject: string; stage: string; priority: string; category: string; assignee: string | null; assignee_name: string | null;
   requester: string; requester_role: string; shop: { id: string; shop_code?: number; name: string } | null; created_at: string; updated_at: string; last_from_staff: boolean | null };
 type Detail = { id: string; no: number; subject: string; stage: string; priority: string; category: string; assignee: string | null; requester_id: string;
-  requester: { name: string; role: string }; shop: { id: string; shop_code?: number; name: string } | null; created_at: string; first_response_at: string | null; resolved_at: string | null;
+  requester: { name: string; role: string }; shop: { id: string; shop_code?: number; name: string } | null; created_at: string; first_response_at: string | null; resolved_at: string | null; rating?: number | null;
   messages: { id: string; body: string; from_staff: boolean; at: string; by: string | null }[]; notes: { id: string; body: string; at: string; by: string }[] };
 type Canned = { key: string; title: string; text: string };
-type Report = { opened: number; resolved: number; first_response_min: number | null; resolution_hours: number | null; waiting_first_reply: number; by_category: Record<string, number> };
+type Report = { opened: number; resolved: number; first_response_min: number | null; resolution_hours: number | null; waiting_first_reply: number; rated?: number; rating_avg?: number | null; by_category: Record<string, number> };
 
 const STAGES: [string, string][] = [['new', 'جديدة'], ['reviewing', 'قيد المراجعة'], ['in_progress', 'قيد التنفيذ'],
   ['waiting_customer', 'مستنية رد العميل'], ['resolved', 'اتحلت'], ['closed', 'مقفولة']];
@@ -51,6 +51,7 @@ export default function AdminSupportDesk() {
         <div className={`kpi${report.waiting_first_reply ? ' warn' : ''}`}><b className="num">{report.waiting_first_reply}</b><span>{t('مستنية أول رد')}</span></div>
         <div className="kpi"><b className="num">{report.first_response_min ?? '—'}</b><span>{t('متوسط أول رد (دقيقة)')}</span></div>
         <div className="kpi"><b className="num">{report.resolution_hours ?? '—'}</b><span>{t('متوسط وقت الحل (ساعة)')}</span></div>
+        {report.rated != null && <div className="kpi" data-kpi="rating"><b className="num">{report.rating_avg ?? '—'}</b><span>{t('رضا العملاء من 5 ({n} تقييم)', { n: report.rated })}</span></div>}
       </div>}
       <div className="chips">
         <button type="button" className={`chip${!f.stage ? ' on' : ''}`} onClick={() => setF({ ...f, stage: '' })}>{t('الكل')}</button>
@@ -107,6 +108,7 @@ function TicketPanel({ id, staff, onClose, onChanged }: { id: string; staff: { i
             {d.shop && <button type="button" className="chip" onClick={() => window.dispatchEvent(new CustomEvent('admin-shop-detail', { detail: d.shop!.id }))}><Icon name="store" size={14} />{d.shop.name}{d.shop.shop_code != null && ` #${fmtCode(d.shop.shop_code)}`}</button>}
             <span className="chip small">{t('اتفتح')} {when(d.created_at)}</span>
             {d.first_response_at && <span className="chip small">{t('أول رد')} {when(d.first_response_at)}</span>}
+            {d.rating != null && <span className="chip small">{t('تقييم العميل: {n} من 5', { n: d.rating })}</span>}
           </div>
           <div className="row wrap gap-2">
             <select className="input sm" aria-label={t('الحالة')} value={form.stage} onChange={(e) => setForm({ ...form, stage: e.target.value })}>
