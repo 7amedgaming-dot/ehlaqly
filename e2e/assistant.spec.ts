@@ -120,3 +120,45 @@ test('the admin finds him in the settings and on every admin section', async ({ 
     await expect(page.locator('.ai-fab')).toBeVisible();
   }
 });
+
+for (const width of [320, 1280]) test(`a saved chat opens again, carries on, and is deleted only after a yes (${width}px)`, async ({ context, page }) => {
+  let chats = [{ id: 'c1', title: 'كام محل اشترك معانا الشهر ده وكام واحد فيهم دفع الاشتراك؟', at: '2026-12-24T10:00:00Z' }, { id: 'c2', title: 'كام حجز اتلغى؟', at: '2026-12-23T10:00:00Z' }];
+  await useFixture(context, 'admin', (name, route) => {
+    if (name === 'app_flags') return route.fulfill({ json: on });
+    if (name === 'platform_me') return route.fulfill({ json: { role: 'admin', perms: ['stats'], aal_ok: true } });
+    if (name === 'ai_chats_mine') return route.fulfill({ json: chats });
+    if (name === 'ai_chat_open') return route.fulfill({ json: [{ role: 'user', content: 'كام حجز اتلغى؟' }, { role: 'assistant', content: '4 حجوزات.', more: { ...answer, reply: '4 حجوزات.' } }] });
+    if (name === 'ai_chat_delete') { const id = route.request().postDataJSON().p_chat; chats = chats.filter((c) => c.id !== id); return route.fulfill({ json: null }); }
+    if (Object.hasOwn(adminReplies, name)) return route.fulfill({ json: adminReplies[name] });
+  });
+  const asked: { chat: string | null; messages: unknown[] }[] = [];
+  await context.route('**/api/ai/chat', async (route) => { asked.push(route.request().postDataJSON()); await route.fulfill({ json: { ...answer, chat: 'c2' } }); });
+  await page.setViewportSize({ width, height: 800 });
+  await openFixture(page, '/admin#home');
+  await page.locator('.ai-fab').click();
+  const chat = page.getByRole('dialog', { name: 'حمادة' });
+  await chat.getByRole('button', { name: 'المحادثات السابقة' }).click();
+  await expect(chat.getByText('كام محل اشترك')).toBeVisible();
+  if (process.env.SHOTS) await page.waitForTimeout(600).then(() => page.screenshot({ path: `${process.env.SHOTS}/ai-past-${width}.png` }));
+  expect(await chat.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  await chat.getByRole('button', { name: /^كام حجز اتلغى/ }).click();
+  await expect(chat.getByText('4 حجوزات.')).toBeVisible();
+  await expect(chat.getByText('32,600 ج')).toBeVisible();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/ai-past-open-${width}.png` });
+  await chat.getByRole('textbox').fill('وكام اترفض؟');
+  await chat.getByRole('button', { name: 'ابعت', exact: true }).click();
+  await expect.poll(() => asked.length).toBe(1);
+  expect(asked[0]).toMatchObject({ chat: 'c2' }); expect(asked[0].messages).toHaveLength(3);
+  await expect(chat.getByText('الشهر ده أحسن من اللي فات.')).toBeVisible();
+  await chat.getByRole('button', { name: 'المحادثات السابقة' }).click();
+  await chat.getByRole('button', { name: 'امسح المحادثة: كام حجز اتلغى؟' }).click();
+  const sure = page.getByRole('alertdialog');
+  await sure.getByRole('button', { name: 'لأ، رجوع' }).click();
+  expect(chats).toHaveLength(2);
+  await chat.getByRole('button', { name: 'امسح المحادثة: كام حجز اتلغى؟' }).click();
+  await sure.getByRole('button', { name: 'امسح', exact: true }).click();
+  await expect(chat.getByText('كام حجز اتلغى؟')).toHaveCount(0);
+  expect(chats.map((c) => c.id)).toEqual(['c1']);
+  await chat.getByRole('button', { name: 'المحادثات السابقة' }).click();   // the deleted chat was the open one
+  await expect(chat.getByText('أهلاً بيك، أنا حمادة')).toBeVisible();
+});
