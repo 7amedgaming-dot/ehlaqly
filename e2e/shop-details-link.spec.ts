@@ -20,7 +20,7 @@ async function shopFixture(context: Parameters<typeof fixture>[0], plan: typeof 
       shop_entitlements: { features: plan.features },
       shop_my_access: { role: owner ? 'owner' : 'barber', perms: ['queue'] },
       shop_desk_info: { name: 'صالون الاختبار', area: 'السويس', hours: '', offer: null, services: [], barbers: [], photos: [] },
-      shop_home_status: null, shop_approval_info: null, shop_home_numbers: null, shop_setup_get: null,
+      shop_dashboard: null, shop_home_status: null, shop_approval_info: null, shop_home_numbers: null, shop_setup_get: null,
       shop_requests: [], shop_accepted: [], shop_state: { chairs: [], queue: [] },
       shop_referrals: { code: 'FIXTURE', rewards_on: false, joined: 0, qualified: 0, counted: 0, toward: 0, months: 0, used: 0, available: 0, next_pct: 0, rewards: [] },
       shop_team: { members: [] },
