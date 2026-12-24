@@ -14291,4 +14291,91 @@ describe('shop rules, watching only (V4 2.6, AC-04, shop_rules_watch.sql)', () =
     expect(await one(`select array_agg(action order by id) as a from platform_audit_log where target_table = 'shop_rule_exemptions' and target_id = $1`, [shop])).toEqual({ a: ['insert', 'delete'] });
     expect((await tick()).filter((x) => !x.ended_at)).toHaveLength(2);
   });
+
+  // AC-05 and AC-06 (shop_rules_freeze.sql)
+  const run = async () => { await as(null); await db.query('select shop_rules_tick()'); await as(ADMIN); };
+  const state = () => one<{ listed: boolean; visible: boolean; frozen: boolean }>('select shop_listed($1) as listed, shop_visible($1) as visible, shop_frozen($1) as frozen', [shop]);
+  const told = async () => (await db.query<{ title: string }>('select title from notifications where user_id = $1 and shop_id = $2 order by id', [OWNER, shop])).rows.map((x) => x.title);
+  const later = (hours: number) => db.query(`update shop_rule_log set warned_at = warned_at - make_interval(hours => $2) where shop_id = $1`, [shop, hours]);
+  const home = async () => { await as(OWNER); const r = (await one<{ r: { visible: boolean; hidden_reasons: string[]; freeze: { can_lift: boolean; appeal: string | null } | null } }>('select shop_home_status($1) as r', [shop]))!.r; await as(ADMIN); return r; };
+  const on = (yes: boolean) => db.query('select admin_shop_rules_switch($1)', [yes]);
+  const WARN_Q = 'محلك ساكت بقاله فترة', WARN_R = 'طلبات كتير من غير رد', FROZE = 'محلك مش ظاهر للزباين مؤقتًا';
+  const start = async () => { await db.query('delete from notifications where user_id = $1', [OWNER]); await db.query('delete from shop_rule_log'); await db.query('delete from shop_freezes'); };
+
+  it('starts off: a shop far over the limits is only logged, and only the platform admin turns it on', async () => {
+    await start(); await used(40); await asked('expired', 20);
+    expect(await one(`select shop_rules_on() as v`)).toEqual({ v: false });
+    await run(); await later(500); await run();
+    expect(await state()).toEqual({ listed: true, visible: true, frozen: false });
+    expect(await told()).toEqual([]);
+    for (const who of [OWNER, SUPPORT]) { await as(who); expect(await refused('select admin_shop_rules_switch(true)')).toMatch(/مش مسموح/); }
+    const can = (fn: string) => one("select has_function_privilege('anon', $1, 'execute') as a, has_function_privilege('authenticated', $1, 'execute') as b", [fn]);
+    for (const fn of ['admin_shop_rules_switch(boolean)', 'admin_shop_freeze_lift(uuid,text,boolean)', 'shop_freeze_lift(uuid)', 'shop_freeze_appeal(uuid,text)']) expect(await can(fn)).toEqual({ a: false, b: true });
+    for (const fn of ['shop_rules_on()', 'shop_frozen(uuid)', 'shop_freeze_by_owner(uuid)', 'shop_freeze_end(uuid,text,uuid,text)', 'shop_rules_enforce()']) expect(await can(fn)).toEqual({ a: false, b: false });
+    expect(await one("select has_table_privilege('authenticated', 'shop_freezes', 'select, insert, update, delete') as t")).toEqual({ t: false });
+  });
+
+  it('a quiet shop: a warning, 72 hours, then a freeze that spares bookings and that the owner lifts; the third in 30 days needs the team', async () => {
+    await start(); await used(40); await run(); await on(true);
+    const booking = (await one<{ id: string }>(`insert into tickets (shop_id, customer_id, name, services, duration_min, price, status, source, group_id) values ($1, $2, 'x', array['hair'], 20, 80, 'booked', 'app', gen_random_uuid()) returning id`, [shop, CUST]))!.id;
+    const plan = await one('select status, plan, trial_ends_at, period_end from subscriptions where shop_id = $1', [shop]);
+    await run(); expect(await told()).toEqual([WARN_Q]);
+    await later(71); await run();
+    expect(await state()).toMatchObject({ frozen: false }); expect(await told()).toEqual([WARN_Q]);
+    await later(1); await run(); await run();
+    expect(await told()).toEqual([WARN_Q, FROZE]);
+    expect(await state()).toEqual({ listed: false, visible: true, frozen: true });
+    expect(await one('select admin_hidden, admin_suspended from shops where id = $1', [shop])).toEqual({ admin_hidden: false, admin_suspended: false });
+    expect(await one('select status from tickets where id = $1', [booking])).toEqual({ status: 'booked' });
+    expect(await one('select status, plan, trial_ends_at, period_end from subscriptions where shop_id = $1', [shop])).toEqual(plan);
+    expect((await read()).log.filter((x) => x.shop_id === shop && !x.ended_at)).toHaveLength(2);   // still open while frozen
+    expect(await home()).toMatchObject({ visible: false, hidden_reasons: ['frozen'], freeze: { kind: 'quiet', can_lift: true } });
+    await as(CUST); expect(await refused('select shop_freeze_lift($1)', [shop])).not.toBe('');
+    await as(OWNER); await db.query('select shop_freeze_lift($1)', [shop]); await as(ADMIN);
+    expect(await state()).toEqual({ listed: true, visible: true, frozen: false });
+    expect(await home()).toMatchObject({ visible: true, freeze: null });
+    await run(); expect(await state()).toMatchObject({ frozen: false });   // back to a warning and its 72 hours
+    expect(await told()).toEqual([WARN_Q, FROZE, WARN_Q]);
+    await db.query(`insert into shop_freezes (shop_id, kind, evidence, rules, lifted_at, lifted_how) values ($1, 'quiet', '{}', '{}', now(), 'owner')`, [shop]);
+    await later(72); await run();
+    expect(await home()).toMatchObject({ freeze: { can_lift: false } });
+    await as(OWNER); expect(await refused('select shop_freeze_lift($1)', [shop])).toMatch(/مراجعة/);
+  });
+
+  it('unanswered requests: 48 hours and 3 more requests, an appeal, and the team lifts it apart from a manual hide', async () => {
+    await start(); await used(0); await asked('expired', 10); await on(true);
+    await run(); expect(await told()).toEqual([WARN_R]);
+    await later(48); await db.query(`update tickets set created_at = now() - interval '3 days' where shop_id = $1`, [shop]);
+    await asked('expired', 2); await run(); expect(await state()).toMatchObject({ frozen: false });
+    await asked('expired', 1); await run(); expect(await state()).toMatchObject({ frozen: true });
+    expect(await home()).toMatchObject({ freeze: { kind: 'reply', can_lift: false, appeal: null } });
+    await as(OWNER);
+    expect(await refused('select shop_freeze_lift($1)', [shop])).toMatch(/مراجعة/);
+    expect(await refused(`select shop_freeze_appeal($1, ' ')`, [shop])).toMatch(/حرف/);
+    await db.query(`select shop_freeze_appeal($1, 'النت كان فاصل')`, [shop]);
+    expect(await refused(`select admin_shop_freeze_lift($1, 'سبب')`, [shop])).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    const frozen = (await one<{ r: { frozen: object[]; on: boolean } }>('select admin_shop_rules() as r'))!.r;
+    expect(frozen).toMatchObject({ on: true, frozen: [{ shop_id: shop, kind: 'reply', appeal: 'النت كان فاصل', times: 1 }] });
+    await db.query('update shops set admin_hidden = true where id = $1', [shop]);
+    expect((await home()).hidden_reasons).toEqual(['held', 'frozen']);
+    expect(await refused(`select admin_shop_freeze_lift($1, 'ا')`, [shop])).toMatch(/سبب/);
+    await db.query(`select admin_shop_freeze_lift($1, 'النت كان فاصل فعلا', true)`, [shop]);
+    expect((await home()).hidden_reasons).toEqual(['held']);
+    expect(await one('select lifted_how as how, lifted_by as by from shop_freezes where shop_id = $1', [shop])).toEqual({ how: 'exempt', by: ADMIN });
+    expect((await read()).exempt.map((x) => x.shop_id)).toEqual([shop]);
+    expect(await refused(`select admin_shop_freeze_lift($1, 'مرة تانية')`, [shop])).toMatch(/مش متجمد/);
+    expect(await one(`select array_agg(action order by id) as a from platform_audit_log where target_table = 'shop_freezes' and target_id = $1`, [shop])).toEqual({ a: ['insert', 'update', 'update'] });
+  });
+
+  it('turning it off brings every frozen shop back, and on again starts from a new warning', async () => {
+    await start(); await used(40); await on(true); await run(); await later(72); await run();
+    expect(await state()).toMatchObject({ frozen: true });
+    await on(false);
+    expect(await state()).toEqual({ listed: true, visible: true, frozen: false });
+    expect(await one('select lifted_how as how from shop_freezes where shop_id = $1', [shop])).toEqual({ how: 'off' });
+    await run(); await on(true); await run();
+    expect(await state()).toMatchObject({ frozen: false });
+    expect(await told()).toEqual([WARN_Q, FROZE, WARN_Q]);
+  });
 });
