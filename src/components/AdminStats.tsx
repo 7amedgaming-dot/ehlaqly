@@ -5,12 +5,12 @@ import { cleanAdminKpiLayout, moveAdminKpi, toggleAdminKpi, type AdminKpiKey, ty
 import Icon from '@/components/Icon';
 import { useT } from '@/lib/prefs-context';
 import AdminReportExport, { type ReportSection } from '@/components/AdminReportExport';
-import AdminOps from '@/components/AdminOps';
-import AdminActivity from '@/components/AdminActivity';
+import AdminOverview, { type Loaded } from '@/components/AdminOverview';
+import AdminActivity, { type Activity } from '@/components/AdminActivity';
 import AdminSignupSources from '@/components/AdminSignupSources';
 import AdminOtpUsage from '@/components/AdminOtpUsage';
-import AdminInstalls from '@/components/AdminInstalls';
-import AdminVisits from '@/components/AdminVisits';
+import AdminInstalls, { type InstallCounts } from '@/components/AdminInstalls';
+import AdminVisits, { type Visits } from '@/components/AdminVisits';
 import { uiLocale } from '@/lib/i18n';
 import { call } from '@/lib/sb';
 import { adminBucketLabel, adminPeriodDates, cairoToday, type AdminBucket } from '@/lib/admin-period';
@@ -27,7 +27,7 @@ type Stats = {
   bucket?: AdminBucket; platform_collected_egp?: number; platform_expected_egp?: number; platform_waiting_egp?: number; shop_sales_egp?: number;
   by_day: { day: string; bookings: number; finished: number }[]; by_area: { area: string; n: number }[];
 };
-export default function AdminStats({ canPayments = false, canShops = false, canAccounts = false, canBookings = false }: { canPayments?: boolean; canShops?: boolean; canAccounts?: boolean; canBookings?: boolean }) {
+export default function AdminStats({ canPayments = false, canShops = false, canAccounts = false, canBookings = false, canBooks = false, canSales = false }: { canPayments?: boolean; canShops?: boolean; canAccounts?: boolean; canBookings?: boolean; canBooks?: boolean; canSales?: boolean }) {
   const t = useT();
   const [layout, setLayout] = useState(() => cleanAdminKpiLayout(null));
   useEffect(() => {
@@ -50,21 +50,37 @@ export default function AdminStats({ canPayments = false, canShops = false, canA
     }).catch(() => { if (active) setFailedRange(rangeKey); });
     return () => { active = false; };
   }, [range, rangeKey]);
+  // read once here: the short answers at the top and the full sections below show the same numbers
+  const [activity, setActivity] = useState<Loaded<Activity>>();
+  const [visits, setVisits] = useState<Loaded<Visits>>();
+  const [installs, setInstalls] = useState<Loaded<InstallCounts>>();
+  useEffect(() => {
+    let live = true;
+    const args = { p_from: range[0], p_to: range[1] };
+    void call<Activity>('admin_activity', args).then((r) => { if (live) setActivity(r?.shops ? r : null); }).catch(() => { if (live) setActivity(null); });
+    void call<Visits>('admin_site_visits', args)
+      .then((r) => { if (live) setVisits(Array.isArray(r?.devices) && Array.isArray(r.sources) ? r : null); }).catch(() => { if (live) setVisits(null); });
+    void call<InstallCounts>('admin_install_counts', args).then((r) => { if (live) setInstalls(Array.isArray(r?.rows) ? r : null); }).catch(() => { if (live) setInstalls(null); });
+    return () => { live = false; };
+  }, [range]);
+  const changeRange = (next: [string, string]) => { setActivity(undefined); setVisits(undefined); setInstalls(undefined); setRange(next); };
+  const overview = <AdminOverview from={range[0]} to={range[1]} activity={activity} visits={visits} installs={installs} canBooks={canBooks} canSales={canSales} />;
   const title = t('الأرقام');
   const header = (
     <div className="between">
       <h2 className="h3 row"><Icon name="chart" size={22} />{title}</h2>
       <div className="row" style={{ flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-        <select aria-label={t('الفترة')} value={preset} onChange={(e) => { setPreset(e.target.value); if (e.target.value !== 'custom') setRange(adminPeriodDates(e.target.value, cairoToday())); }}>
+        <select aria-label={t('الفترة')} value={preset} onChange={(e) => { setPreset(e.target.value); if (e.target.value !== 'custom') changeRange(adminPeriodDates(e.target.value, cairoToday())); }}>
           {(['today','yesterday','7','14','30','3m','6m','year','all','custom'] as const).map((key) => <option key={key} value={key}>{t(({today:'النهارده',yesterday:'أمس','7':'آخر 7 أيام','14':'آخر 14 يوم','30':'آخر 30 يوم', '3m':'آخر 3 شهور','6m':'آخر 6 شهور',year:'السنة دي',all:'كل الوقت',custom:'فترة مخصصة'} as Record<string,string>)[key])}</option>)}
         </select>
-        {preset === 'custom' && <><input aria-label={t('من تاريخ')} type="date" value={range[0]} max={range[1]} onChange={(e) => { if (e.target.value) setRange([e.target.value, range[1]]); }} /><input aria-label={t('لحد تاريخ')} type="date" value={range[1]} min={range[0]} max={cairoToday()} onChange={(e) => { if (e.target.value) setRange([range[0], e.target.value]); }} /></>}
+        {preset === 'custom' && <><input aria-label={t('من تاريخ')} type="date" value={range[0]} max={range[1]} onChange={(e) => { if (e.target.value) changeRange([e.target.value, range[1]]); }} /><input aria-label={t('لحد تاريخ')} type="date" value={range[1]} min={range[0]} max={cairoToday()} onChange={(e) => { if (e.target.value) changeRange([range[0], e.target.value]); }} /></>}
       </div>
     </div>
   );
   if (s?.from !== range[0] || s?.to !== range[1] || failedRange === rangeKey) return (
     <section className="grid gap-3">
       {header}
+      {overview}
       <div className="empty" role="status">{failedRange === rangeKey ? t('الأرقام مش متاحة دلوقتي.') : t('بنحسب الأرقام...')}</div>
     </section>
   );
@@ -128,6 +144,7 @@ export default function AdminStats({ canPayments = false, canShops = false, canA
   return (
     <section className="grid gap-3">
       {header}
+      {overview}
       <AdminReportExport title={title} period={`${range[0]} – ${range[1]}`} file={`ehlaqly-stats-${range[0]}-${range[1]}`} sections={sections} />
       <details className="card grid gap-2">
         <summary className="row" style={{ cursor: 'pointer', minHeight: 44 }}><Icon name="sliders" size={20} /><b>{t('تخصيص الكروت')}</b></summary>
@@ -150,7 +167,6 @@ export default function AdminStats({ canPayments = false, canShops = false, canA
           {layout.order.filter(key => !layout.hidden.includes(key)).map(cardNode)}
         </div>
       ) : <p className="muted small" role="status">{t('كل الكروت مخفية. افتح التخصيص عشان ترجعها.')}</p>}
-      <AdminOps />
       {money && (
         <section className="card grid gap-2" aria-label={t('الفلوس')}>
           <b>{t('فلوس احلقلي')}</b>
@@ -184,10 +200,10 @@ export default function AdminStats({ canPayments = false, canShops = false, canA
           {s.by_area.map((a) => <div key={a.area} className="between"><span>{a.area}</span><b className="num">{n(a.n)}</b></div>)}
         </section>
       )}
-      <AdminActivity from={range[0]} to={range[1]} />
+      <AdminActivity a={activity} />
       <AdminSignupSources from={range[0]} to={range[1]} />
-      <AdminVisits from={range[0]} to={range[1]} />
-      <AdminInstalls from={range[0]} to={range[1]} />
+      <AdminVisits from={range[0]} to={range[1]} data={visits} />
+      <AdminInstalls from={range[0]} to={range[1]} counts={installs} />
       <AdminOtpUsage from={range[0]} to={range[1]} />
     </section>
   );

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useSession } from '@/lib/session';
 import RoleGate from '@/components/RoleGate';
 import Icon from '@/components/Icon';
+import AdminOps from '@/components/AdminOps';
 import AdminStats from '@/components/AdminStats';
 import AdminPendingShops from '@/components/AdminPendingShops';
 import AdminPayments from '@/components/AdminPayments';
@@ -184,7 +185,7 @@ function AdminPage() {
         {me === null && <p className="muted">{t('الحساب ده مالوش دور في الإدارة.')}</p>}
         {me && !me.aal_ok && <MfaCode title={t('ادخل كود التحقق بخطوتين')} onDone={reload} />}
         {me?.aal_ok && <Suspense fallback={<Loading />}>
-          {tab === 'home' && can(me, 'stats') && (<>{can(me, 'payments') && <AdminPayments home />}{can(me, 'shops.read') && <AdminPendingShops home />}<AdminStats canPayments={can(me, 'payments')} canShops={can(me, 'shops.read')} canAccounts={can(me, 'accounts.read')} canBookings={can(me, 'bookings.read')} />{can(me, 'coupons') && <AdminMarketingSummary />}</>)}
+          {tab === 'home' && can(me, 'stats') && (<AdminOps>{can(me, 'payments') && <AdminPayments home />}{can(me, 'shops.read') && <AdminPendingShops home />}<AdminStats canPayments={can(me, 'payments')} canShops={can(me, 'shops.read')} canAccounts={can(me, 'accounts.read')} canBookings={can(me, 'bookings.read')} canBooks={can(me, 'books')} canSales={can(me, 'shops.edit')} />{can(me, 'coupons') && <AdminMarketingSummary />}</AdminOps>)}
           {tab === 'shops' && can(me, 'shops.read') && (view === 'pending' ? <><a className="btn sm ghost" href="#shops">{t('كل المحلات')}</a><AdminPendingShops /></> : <>{!view && <><AdminPendingShops /><AdminShopDrafts canEdit={can(me, 'shops.assist')} canPlans={can(me, 'plans.edit')} /></>}{view && <a className="btn sm ghost" href="#shops">{t('كل المحلات')}</a>}<AdminShops key={view + dates.from + dates.to} initialFilter={view} from={dates.from} to={dates.to} canFeature={can(me, 'listings')}
             canEdit={can(me, 'shops.edit')} canSupport={can(me, 'support.tickets')} canPlans={can(me, 'plans.edit')} canMoney={can(me, 'payments')} canPurge={can(me, 'accounts.delete')} /></>)}
           {tab === 'payments' && (view === 'waiting' && can(me, 'payments') ? <>
