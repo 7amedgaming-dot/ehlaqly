@@ -403,7 +403,8 @@ test('fixed monthly expenses: a due month is paid once with one request id, a ne
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });
 
-test('a supplier bill is entered, then paid in parts; a lost reply is retried with the same request id', async ({ context, page }) => {
+// on hold with SUPPLIER_BILLS_ON in AdminBooks.tsx; un-skip together, and drop the «stay hidden» test
+test.skip('a supplier bill is entered, then paid in parts; a lost reply is retried with the same request id', async ({ context, page }) => {
   const bill = { id: ID, supplier: 'Railway Corp', ref: 'INV-7', category: 'hosting', note: '', amount: 500, paid: 0, left: 500, due: '2026-12-01', status: 'overdue', void_reason: null, payments: [] as object[] };
   const data = { owed: 500, overdue: 500, overdue_count: 1, suppliers: [{ id: ID, name: 'Railway Corp', owed: 500, overdue: 500 }], bills: [bill] };
   const adds: Record<string, unknown>[] = [], pays: Record<string, unknown>[] = [];
@@ -451,4 +452,20 @@ test('a supplier bill is entered, then paid in parts; a lost reply is retried wi
   await expect(card.getByText('باقي ٣٠٠ ج')).toBeVisible();
   await expect(card.getByRole('button', { name: 'الغي الفاتورة', exact: true })).toHaveCount(0);   // it has a payment
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+});
+
+test('supplier bills stay hidden while they are on hold', async ({ context, page }) => {
+  let reads = 0;
+  await useFixture(context, 'admin', (name, route) => {
+    if (name === 'platform_me') return route.fulfill({ json: { role: 'super_admin', perms: ['books'], aal_ok: true } });
+    if (name === 'admin_books') return route.fulfill({ json: books });
+    if (name === 'admin_ledger') return route.fulfill({ json: { treasuries: [], entries: [] } });
+    if (name === 'admin_suppliers') return route.fulfill({ json: { suppliers: [] } });
+    if (name === 'admin_supplier_bills') { reads++; return route.fulfill({ json: { owed: 0, overdue: 0, overdue_count: 0, suppliers: [], bills: [] } }); }
+  });
+  await openFixture(page, '/admin#books');
+  await page.getByRole('group', { name: 'السيستم المالي لاحلقلي' }).getByRole('button', { name: 'الموردين', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'مورد جديد', exact: true })).toBeVisible();
+  await expect(page.getByText('فواتير الموردين', { exact: true })).toHaveCount(0);
+  expect(reads).toBe(0);
 });
