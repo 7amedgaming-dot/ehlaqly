@@ -2977,6 +2977,24 @@ export type Database = {
           },
         ]
       }
+      open_now: {
+        Row: {
+          kind: string
+          n: number
+          slot: string
+        }
+        Insert: {
+          kind: string
+          n?: number
+          slot: string
+        }
+        Update: {
+          kind?: string
+          n?: number
+          slot?: string
+        }
+        Relationships: []
+      }
       otp_codes: {
         Row: {
           attempts: number
@@ -7968,6 +7986,7 @@ export type Database = {
       admin_install_counts: { Args: { p_from: string; p_to: string }; Returns: Json }
       admin_kpi_layout: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_kpi_layout_save: { Args: { p_layout: Json }; Returns: undefined }
+      admin_live_now: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_lead_note_add: { Args: { p_body: string; p_kind: string; p_lead: string; p_next?: string; p_outcome: string }; Returns: string }
       admin_lead_notes: { Args: { p_lead: string }; Returns: Json }
       admin_leads: { Args: { p_due?: boolean; p_owner?: string; p_q?: string; p_stage?: string }; Returns: Json }
@@ -10857,6 +10876,7 @@ export type Database = {
       sign_out_session: { Args: { p_session: string }; Returns: undefined }
       slot_of: { Args: { p_at: string }; Returns: string }
       slot_taken: { Args: { p_shop: string; p_slot: string }; Returns: number }
+      open_now_count: { Args: { p_kind: string }; Returns: undefined }
       site_visit_count: { Args: { p_device: string; p_first: boolean; p_source: string }; Returns: undefined }
       staff_advance_decide: {
         Args: {
