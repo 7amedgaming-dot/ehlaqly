@@ -93,6 +93,7 @@ vi.mock('@/lib/server/accounts', () => ({
   mergeGuests: async () => {},
   verifiedHolder: async () => fake.holder,
   passwordGrant: (...a: unknown[]) => fake.grant(...a),
+  passwordToken: (url: string) => fetch(`${url}/auth/v1/token?grant_type=password`),
   requestUser: async () => fake.me,
   tokenHeaders: { 'Cache-Control': 'no-store' },
 }));
@@ -137,7 +138,7 @@ describe('POST /api/signin', () => {
     fake.grant.mockResolvedValueOnce({ access_token: 'a', refresh_token: 'r' });
     const ok = await POST(req({ phone: '+201001234567', password: 'secret12' }));
     expect(ok.status).toBe(200);
-    expect(fake.grant).toHaveBeenLastCalledWith('201001234567@phone.ehlaqly.app', 'secret12');
+    expect(fake.grant).toHaveBeenLastCalledWith('201001234567@phone.ehlaqly.app', 'secret12', expect.any(String));
     fake.grant.mockResolvedValueOnce('wrong');
     const bad = await POST(req({ phone: '+201001234567', password: 'nope00' }));
     expect(bad.status).toBe(400);
@@ -149,7 +150,7 @@ describe('POST /api/signin', () => {
     fake.owner = 'u-google'; fake.emails = { 'u-google': 'someone@gmail.com' };
     fake.grant.mockResolvedValueOnce({ access_token: 'a', refresh_token: 'r' });
     await POST(req({ phone: '+201001234567', password: 'secret12' }));
-    expect(fake.grant).toHaveBeenLastCalledWith('someone@gmail.com', 'secret12');
+    expect(fake.grant).toHaveBeenLastCalledWith('someone@gmail.com', 'secret12', expect.any(String));
   });
 
   it('e-mail: an unconfirmed address is told to confirm; phone aliases cannot be typed as e-mails', async () => {
@@ -158,7 +159,7 @@ describe('POST /api/signin', () => {
     const r = await POST(req({ email: 'New@Gmail.com', password: 'secret12' }));
     expect(r.status).toBe(403);
     expect((await r.json()).unconfirmed).toBe(true);
-    expect(fake.grant).toHaveBeenLastCalledWith('new@gmail.com', 'secret12');
+    expect(fake.grant).toHaveBeenLastCalledWith('new@gmail.com', 'secret12', expect.any(String));
     const alias = await POST(req({ email: '201001234567@phone.ehlaqly.app', password: 'secret12' }));
     expect(alias.status).toBe(400);
   });
@@ -169,7 +170,7 @@ describe('POST /api/signin', () => {
     fake.linkedEmail = { 'sayed@gmail.com': 'p1' };
     fake.grant.mockResolvedValueOnce({ access_token: 'a', refresh_token: 'r' });
     expect((await POST(req({ email: 'Sayed@gmail.com', password: 'secret12' }))).status).toBe(200);
-    expect(fake.grant).toHaveBeenLastCalledWith('201001234567@phone.ehlaqly.app', 'secret12');
+    expect(fake.grant).toHaveBeenLastCalledWith('201001234567@phone.ehlaqly.app', 'secret12', expect.any(String));
   });
 });
 
@@ -384,7 +385,7 @@ describe('POST /api/password/email (forgot password → code on the proven e-mai
     const ok = await POST(req({ phone: P, code: '123456', password: 'newpass1' }) as never);
     expect(ok.status).toBe(200);
     expect(fake.mailCheck).toHaveBeenLastCalledWith(P, 'email_reset', '123456', expect.any(String), undefined, { keep: false });
-    expect(fake.setPw).toHaveBeenCalledWith('u1', '201001234567@phone.ehlaqly.app', 'newpass1');
+    expect(fake.setPw).toHaveBeenCalledWith('u1', '201001234567@phone.ehlaqly.app', 'newpass1', expect.any(String));
   });
 
   it('a code sent to an old e-mail stops working once the proven e-mail changed (e.g. Google unlinked)', async () => {
@@ -462,7 +463,7 @@ describe('e-mail sign-up (step 1 /api/email-account, step 2 /api/email-account/c
       const r = await POST(req({ email: 'owner@gmail.com', code: '123456', password: 'owner-pw' }));
       expect(r.status).toBe(200);
       expect(fake.userUpdate).toHaveBeenCalledWith('u-mail', { email_confirm: true, password: 'owner-pw' });
-      expect(fake.grant).toHaveBeenCalledWith('owner@gmail.com', 'owner-pw');
+      expect(fake.grant).toHaveBeenCalledWith('owner@gmail.com', 'owner-pw', expect.any(String));
     } finally { fetchSpy.mockRestore(); }
   });
 
