@@ -9,6 +9,11 @@ on:
   schedule:
     - cron: '30 0 * * *' # 02:30 Cairo
   workflow_dispatch:
+    inputs:
+      drill:
+        description: Also restore the backup into a throwaway database (always done at night)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -20,11 +25,14 @@ concurrency:
 jobs:
   backup:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          sparse-checkout: scripts/backup-cert.pem
+          sparse-checkout: |
+            scripts/backup-cert.pem
+            scripts/restore-drill.sh
+            scripts/restore-grants.sql
           sparse-checkout-cone-mode: false
 
       - name: Install pg_dump 17
@@ -64,7 +72,6 @@ jobs:
           openssl cms -encrypt -binary -aes256 -stream -outform DER \
             -in "$RUNNER_TEMP/$name.dump" -out "out/$name.dump.cms" scripts/backup-cert.pem
           (cd out && sha256sum "$name.dump.cms" > "$name.sha256")
-          shred -u "$RUNNER_TEMP/$name.dump"
           ls -l out
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -73,3 +80,59 @@ jobs:
           path: out/
           retention-days: 30
           if-no-files-found: error
+
+      # After the upload, so a failed drill turns the run red but never costs the backup.
+      - name: Restore drill
+        if: github.event_name == 'schedule' || inputs.drill
+        run: bash scripts/restore-drill.sh "$RUNNER_TEMP/$NAME.dump"
+
+      - name: Remove the plain dump
+        if: always()
+        run: find "$RUNNER_TEMP" -maxdepth 1 -name 'ehlaqly-*.dump' -exec shred -u {} +
+
+      # Last, and even when the drill above fails: the files of the public shop-photos bucket (the dump holds only their list).
+      # shortcut: downloads every photo each run (35 MB on 2026-12-24); near 150 MB make it incremental, the Free plan
+      # allows 5 GB of traffic a month.
+      - name: Copy and encrypt the shop photos
+        if: ${{ !cancelled() }}
+        env:
+          DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          PHOTOS_URL: https://gpqklmywdycqwcrxexgv.supabase.co/storage/v1/object/public/shop-photos
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$RUNNER_TEMP"
+          q() { /usr/lib/postgresql/17/bin/psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -AtF ' ' -c "$1"; }
+          other=$(q "select count(*) from storage.objects where bucket_id <> 'shop-photos'")
+          test "$other" = 0 || echo "::warning::$other files in other buckets are not in this backup"
+          # size and path of every photo; a path outside this shape never reaches curl or the disk
+          q "select metadata->>'size', name from storage.objects where bucket_id = 'shop-photos' order by name" > photos.list
+          total=$(wc -l < photos.list)
+          test "$total" -ge 1 || { echo "::error::no photos listed"; exit 1; }
+          if grep -qvE '^[0-9]+ [A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*\.[a-z0-9]+$' photos.list; then echo "::error::unexpected photo name"; exit 1; fi
+          mkdir photos
+          while read -r _ path; do printf 'url = "%s/%s"\noutput = "photos/%s"\n' "$PHOTOS_URL" "$path" "$path"; done < photos.list > curl.conf
+          curl --silent --show-error --fail --create-dirs --parallel --parallel-max 8 --retry 4 --max-time 60 --config curl.conf || true
+          bad=0
+          while read -r size path; do
+            test "$(stat -c %s "photos/$path" 2>/dev/null || echo 0)" = "$size" || bad=$((bad + 1))
+          done < photos.list
+          echo "photos: $total listed, $bad missing or incomplete"
+          mkdir -p "$GITHUB_WORKSPACE/photos-out"
+          tar -cf photos.tar photos
+          openssl cms -encrypt -binary -aes256 -stream -outform DER \
+            -in photos.tar -out "$GITHUB_WORKSPACE/photos-out/$NAME.photos.tar.cms" "$GITHUB_WORKSPACE/scripts/backup-cert.pem"
+          (cd "$GITHUB_WORKSPACE/photos-out" && sha256sum "$NAME.photos.tar.cms" > "$NAME.photos.sha256")
+          echo "PHOTOS_BAD=$bad" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: ${{ env.NAME }}-photos
+          path: photos-out/
+          retention-days: 30
+          if-no-files-found: error
+
+      # the photos that did arrive are kept above; the run still goes red so somebody looks
+      - name: Fail when a photo is missing
+        run: test "$PHOTOS_BAD" = 0 || { echo "::error::$PHOTOS_BAD photos missing from the backup"; exit 1; }

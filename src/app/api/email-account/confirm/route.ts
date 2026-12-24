@@ -37,7 +37,7 @@ export async function POST(req: Request) {
   const { data: u, error } = await db.auth.admin.updateUserById(uid, { email_confirm: true, password });
   if (error || !u.user) { console.error('email confirm failed'); return Response.json({ error: 'حصلت مشكلة. جرّب تاني.' }, { status: 502 }); }
 
-  const s = await passwordGrant(email, password);
+  const s = await passwordGrant(email, password, clientIp(req.headers));
   if (typeof s === 'string') return Response.json({ confirmed: true });
 
   // the profile, as the person themself (role stays customer; a barber becomes one by registering a shop)

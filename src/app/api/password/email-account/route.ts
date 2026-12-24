@@ -38,7 +38,7 @@ export async function POST(req: Request) {
   const login = (await signInEmailOf(uid)) ?? email;
   // the code proves the address too, so an e-mail sign-up that was never confirmed is confirmed now
   if (login === email) await admin().auth.admin.updateUserById(uid, { email_confirm: true });
-  const s = await setPasswordAndSignIn(uid, login, password);   // old sessions end
+  const s = await setPasswordAndSignIn(uid, login, password, clientIp(req.headers));   // old sessions end
   if (s === 'failed') { console.error('email reset: update failed'); return Response.json({ error: 'مقدرناش نغيّر كلمة السر. جرّب تاني.' }, { status: 502 }); }
   if (!s) return Response.json({ changed: true });
   return Response.json(s, { headers: tokenHeaders });

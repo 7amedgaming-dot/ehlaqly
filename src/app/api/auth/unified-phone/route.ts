@@ -79,7 +79,7 @@ export async function POST(req: Request) {
       const { error: markError } = await db.from('profiles').update({ phone_verified: true }).eq('id', created.user.id);
       if (markError) return unavailable();
       if ((await phoneOwner(proof.phone)) !== created.user.id || (await eligibleRole(created.user.id, proof.phone)) !== role) return unavailable();
-      const session = await passwordGrant(email, password);
+      const session = await passwordGrant(email, password, ip);
       if (typeof session === 'string') return unavailable();
       return reply({ step: 'signed-in', role, ...session });
     }

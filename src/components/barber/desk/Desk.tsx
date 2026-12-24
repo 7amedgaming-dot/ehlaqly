@@ -39,6 +39,7 @@ import { SupportSessionBanner, ShopHead, StartExpenses } from './controls';
 import { QueueTab } from './QueueTab';
 import { ShopTab } from './ShopTab';
 import { DeskAccountMenu } from './DeskAccountMenu';
+import { scrollMotion } from '@/lib/prefs';
 
 /** Screens that open with the shop's own header (its name is the page heading). */
 const SHOP_HEAD_TABS: Tab[] = ['dash', 'requests', 'shop', 'stats'];
@@ -355,7 +356,7 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       {!shop.owner && tab === 'dash' && <CheckIn shopId={shop.id} />}
       {SHOP_HEAD_TABS.includes(tab) && <ShopHead shop={shop} act={act} identity={identity} home={home}
         onEdit={() => { setSection('info'); setTab('shop'); }} onReview={() => { reloadIdentity(); reloadHome(); }}
-        onPlan={() => { setTab('shop'); setSection('plan'); setTimeout(() => document.getElementById('plan')?.scrollIntoView({ behavior: 'smooth' }), 50); }} />}
+        onPlan={() => { setTab('shop'); setSection('plan'); setTimeout(() => document.getElementById('plan')?.scrollIntoView({ behavior: scrollMotion() }), 50); }} />}
       {/* one notice at a time (owner, 2026-12-10): the first one that shows hides the rest until it is done or closed */}
       <div className="desk-alerts">
         {(tab === 'dash' || tab === 'requests') && shop.owner && <LocationNotice shopId={shop.id} onOpen={() => {

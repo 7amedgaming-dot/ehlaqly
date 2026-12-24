@@ -21,12 +21,12 @@ test('/explore shows shops and areas without JavaScript', async ({ browser }) =>
 });
 
 test('the list stays under the location question and leaves when the customer browses', async ({ context, page }) => {
-  await useFixture(context, 'customer');
+  await useFixture(context, 'customer', undefined, { askLocation: true });
   await context.route('**/api/nearby**', (route) => route.fulfill({ json: { google: 'off', located: false, radius: 5, total: 0, offset: 0, shops: [] } }));
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await openFixture(page, '/explore');
-  const ask = page.getByRole('dialog', { name: 'حلاقك أقرب ليك 📍' });
+  const ask = page.getByRole('dialog', { name: 'حلاقك أقرب ليك' });
   await expect(ask).toBeVisible();
   await expect(page.locator('.area-shop')).toHaveCount(1);
   await expect(page.locator('h1')).toHaveCount(1);
