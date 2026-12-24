@@ -70,7 +70,7 @@ sent). Neither staging nor production was written to. Checksum OK, opened with t
 - Used as each role: a visitor reads the plans and is refused `profiles`, `shops.invite_code` and
   `admin_activity`; a signed-in person sees only their own profile.
 - Only error: «schema "public" already exists», expected.
-- Not covered: the app was not run on the restored database, and photo files are not in the backup.
+- Not covered: the app was not run on the restored database, and that backup had no photo files (added the same day, run 51473895983: 200 of 200, sizes checked).
 
 To repeat it on a plain PostgreSQL 17: create the Supabase roles (`anon`, `authenticated`, `service_role`,
 `authenticator`, `supabase_admin`, `supabase_auth_admin`, `supabase_storage_admin`, `dashboard_user` and the other
