@@ -388,6 +388,8 @@ test('fixed monthly expenses: a due month is paid once with one request id, a ne
   // a new schedule: name, amount, due day; the month is sent as its 1st
   await page.getByRole('button', { name: 'مصروف ثابت جديد', exact: true }).click();
   const add = page.getByRole('button', { name: 'ضيف المصروف الثابت', exact: true });
+  // the due day starts filled in, so it needs a label that stays visible
+  await expect(page.locator('label', { hasText: 'يوم الاستحقاق في الشهر (1–31)' })).toBeVisible();
   await page.getByRole('textbox', { name: 'اسم المصروف', exact: true }).fill('Claude');
   await page.getByRole('textbox', { name: 'المبلغ الشهري بالجنيه', exact: true }).fill('0');
   await expect(add).toBeDisabled();
