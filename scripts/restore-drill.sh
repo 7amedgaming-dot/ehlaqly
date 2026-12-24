@@ -14,16 +14,20 @@ trap 'docker rm -f -v $box > /dev/null 2>&1 || true; rm -rf "$work"' EXIT
 
 fail() { echo "::error::restore drill: $1"; exit 1; }
 sql() { docker exec -i -e PGPASSWORD=drill "$box" psql -h 127.0.0.1 -U "$1" -d postgres -X -q -At -v ON_ERROR_STOP=1 "${@:2}" 2> "$work/sql.err"; }
-# restore STEP USER pg_restore-options…: any error stops the drill, naming only the object that failed
+bad=0
+problem() { echo "::error::restore drill: $1"; bad=1; }
+# restore STEP USER pg_restore-options…: names the objects that failed; an error text is cut before any quoted value
 restore() {
   local step=$1 user=$2; shift 2
   if ! docker exec -i -e PGPASSWORD=drill "$box" pg_restore -h 127.0.0.1 -U "$user" -d postgres "$@" < "$dump" 2> "$work/err"; then
-    grep -oE 'from TOC entry [0-9; ]+[A-Z ]+ [A-Za-z0-9_]+ [A-Za-z0-9_]+' "$work/err" | head -20 || true
-    fail "$step failed ($(grep -c 'error:' "$work/err" || true) errors)"
+    grep -E 'from TOC entry|error:' "$work/err" | sed -E 's/"[^"]*".*//' | cut -c1-160 | head -40 || true
+    problem "$step: $(grep -c 'error:' "$work/err" || true) errors"
+  else
+    echo "ok: $step"
   fi
-  echo "ok: $step"
 }
 
+docker pull -q "$image" > /dev/null
 docker run -d --name "$box" --network none -e POSTGRES_PASSWORD=drill "$image" > /dev/null
 for i in $(seq 60); do
   # the image restarts once while it sets itself up: wait for the final server
@@ -60,8 +64,11 @@ sort -o "$work/rows.db" "$work/rows.db"
 tables=$(wc -l < "$work/rows.dump")
 [ "$tables" -ge 100 ] || fail "only $tables tables have data in the dump"
 comm -23 "$work/rows.dump" "$work/rows.db" | cut -d'|' -f1 > "$work/rows.bad"
-[ ! -s "$work/rows.bad" ] || { head -20 "$work/rows.bad"; fail "$(wc -l < "$work/rows.bad") tables do not match the dump"; }
-echo "ok: rows of all $tables tables"
+if [ -s "$work/rows.bad" ]; then
+  head -20 "$work/rows.bad"; problem "$(wc -l < "$work/rows.bad") tables do not match the dump"
+else
+  echo "ok: rows of all $tables tables"
+fi
 
 # 2. tables, functions, rules and grants read back the same as in the dump
 clean() { grep -vE '^(--|\\(un)?restrict |SET |SELECT pg_catalog|$)' | sort; }
@@ -70,10 +77,11 @@ docker exec -e PGPASSWORD=drill "$box" pg_dump -h 127.0.0.1 -U supabase_admin -d
 diff "$work/schema.dump" "$work/schema.db" > "$work/schema.diff" || true
 if grep -q '^[<>]' "$work/schema.diff"; then
   grep '^[<>]' "$work/schema.diff" | head -30 | cut -c1-160
-  fail "$(grep -c '^[<>]' "$work/schema.diff") lines of the schema differ from the dump"
+  problem "$(grep -c '^[<>]' "$work/schema.diff") lines of the schema differ from the dump"
+else
+  echo "ok: schema and grants ($(wc -l < "$work/schema.dump") lines, $(grep -c '^GRANT' "$work/schema.dump") grants)"
 fi
-echo "ok: schema and grants ($(wc -l < "$work/schema.dump") lines, $(grep -c '^GRANT' "$work/schema.dump") grants)"
 
 # 3. a visitor can search
-[ "$(sql postgres -c "set role anon; select shops_search() ? 'total'")" = t ] || fail 'a visitor cannot search the restored database'
-echo 'ok: a visitor can search'
+[ "$(sql postgres -c "set role anon; select shops_search() ? 'total'")" = t ] && echo 'ok: a visitor can search' || problem 'a visitor cannot search the restored database'
+exit $bad
