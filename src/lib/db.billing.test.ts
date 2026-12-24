@@ -3150,6 +3150,36 @@ describe('admin tools: numbers, all shops, badge, reviews, payments', () => {
     } finally { await db.query('rollback'); }
   });
 
+  it('keeps the home card order per admin, and for nobody else (Admin 4.0, 4.1ب)', async () => {
+    const OTHER = '00000000-0000-4000-8000-0000004a1b01';
+    await as(null); await db.query('begin');
+    try {
+      const refused = async (sql: string, args: unknown[] = []) => {
+        await db.query('savepoint s'); const m = await fails(sql, args); await db.query('rollback to savepoint s'); return m;
+      };
+      const read = async () => (await one<{ l: unknown }>('select admin_kpi_layout() as l'))!.l;
+      await as(OWNER);
+      expect(await refused('select admin_kpi_layout()')).toMatch(/مش مسموح/);
+      expect(await refused(`select admin_kpi_layout_save('{"order":[],"hidden":[]}')`)).toMatch(/مش مسموح/);
+      expect(await one(`select has_function_privilege('anon','admin_kpi_layout()','execute') as r, has_function_privilege('anon','admin_kpi_layout_save(jsonb)','execute') as w,
+        has_function_privilege('authenticated','admin_kpi_layout_save(jsonb)','execute') as staff, has_table_privilege('authenticated','admin_prefs','select') as t`))
+        .toEqual({ r: false, w: false, staff: true, t: false });
+      await as(ADMIN);
+      expect(await read()).toBeNull();
+      await db.query(`select admin_kpi_layout_save('{"order":["bookings"],"hidden":[]}')`);
+      await db.query(`select admin_kpi_layout_save('{"order":["live"],"hidden":["trial"]}')`);
+      expect(await read()).toEqual({ order: ['live'], hidden: ['trial'] });
+      for (const bad of [null, '[]', '{}', '{"order":[]}', '{"order":"x","hidden":[]}', '{"order":[],"hidden":[],"more":1}', JSON.stringify({ order: ['x'.repeat(2000)], hidden: [] })]) {
+        expect(await refused('select admin_kpi_layout_save($1::jsonb)', [bad])).toMatch(/ترتيب الكروت/);
+      }
+      await as(null);
+      await db.query('insert into auth.users (id) values ($1) on conflict do nothing', [OTHER]);
+      await db.query(`insert into profiles (id, role, full_name) values ($1, 'admin', 'أدمن تاني') on conflict (id) do update set role = 'admin'`, [OTHER]);
+      await as(OTHER);
+      expect(await read()).toBeNull();
+    } finally { await db.query('rollback'); }
+  });
+
   it('leaves the 0159999 test accounts and their shops out of the numbers and the shop list', async () => {
     await as(ADMIN);
     const before = (await one<{ s: { shops: number } }>(`select admin_stats(7) as s`))!.s.shops;
@@ -4454,6 +4484,73 @@ describe('الحسابات: accounts, ledger, shift, staff pay, suppliers, repor
         from pg_proc p where proname in ('admin_suppliers', 'admin_supplier_save', 'admin_supplier_active', 'admin_expense_supplier_set', 'admin_expense_add')`)).toEqual({ ok: true, n: 5 });
       expect(await one(`select has_table_privilege('authenticated', 'platform_suppliers', 'SELECT,INSERT,UPDATE,DELETE') as a,
         has_table_privilege('authenticated', 'platform_expense_suppliers', 'SELECT,INSERT,UPDATE,DELETE') as b`)).toEqual({ a: false, b: false });
+    } finally { await db.query('rollback'); }
+  });
+
+  it('supplier bills: owed is not an expense, partial payments are, never more than what is left', async () => {
+    const uuid = (n: number) => `a4061000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+    type Bills = { owed: number; overdue: number; overdue_count: number; suppliers: { id: string; owed: number }[]; bills: { id: string; status: string; left: number; payments: { id: string }[] }[] };
+    const read = async () => (await one<{ v: Bills }>(`select admin_supplier_bills() as v`))!.v;
+    const bill = async (id: string) => { const b = (await read()).bills.find((x) => x.id === id)!; return [b.status, Number(b.left), b.payments.length]; };
+    const id = async (sql: string, params: unknown[] = []) => (await one<{ id: string }>(`select ${sql} as id`, params))!.id;
+    const failsIn = async (sql: string, params: unknown[] = []) => {
+      await db.query('savepoint sx'); const e = await fails(sql, params); await db.query('rollback to savepoint sx'); return e;
+    };
+    const spent = async () => Number((await one<{ s: string }>(`select coalesce(sum(amount), 0) as s from platform_expenses where voided_at is null`))!.s);
+    await db.query('begin');
+    try {
+      await as(C1);
+      for (const sql of [`admin_supplier_bills()`, `admin_supplier_bill_add('${uuid(9)}', 5, 'ads', ${day}, '${uuid(8)}')`, `admin_supplier_bill_pay('${uuid(9)}', 5, '${uuid(8)}')`, `admin_supplier_bill_void('${uuid(9)}', 'غلط')`]) {
+        expect(await failsIn(`select ${sql}`)).toMatch(/مش مسموح/);
+      }
+      await as(ADMIN);
+      const s1 = await id(`admin_supplier_save(null, 'Bills one')`), s2 = await id(`admin_supplier_save(null, 'Bills two')`);
+      const before = await spent(), owed0 = Number((await read()).owed);
+      const add = (supplier: string, amount: string, due: string, req: number, ref = '') => id(`admin_supplier_bill_add($1, ${amount}, 'hosting', ${due}, '${uuid(req)}', '${ref}')`, [supplier]);
+      const b1 = await add(s1, '100.50', `${day} - 1`, 1, 'INV-1');
+      expect(await add(s1, '100.50', `${day} - 1`, 1, 'INV-1')).toBe(b1);   // sent twice
+      expect(await failsIn(`select admin_supplier_bill_add($1, 5, 'hosting', ${day}, '${uuid(2)}', 'inv-1')`, [s1])).toMatch(/متسجلة قبل كده/);
+      const b2 = await add(s2, '40', `${day}`, 3, 'INV-1');   // another supplier's number
+      for (const bad of ['0', '-1', '1.005', 'null']) expect(await failsIn(`select admin_supplier_bill_add($1, ${bad}, 'hosting', ${day}, '${uuid(4)}')`, [s1])).toMatch(/اكتب المبلغ/);
+      expect(await failsIn(`select admin_supplier_bill_add($1, 5, 'hosting', null, '${uuid(4)}')`, [s1])).toMatch(/ميعاد الاستحقاق/);
+
+      // owed, not spent; due today is not late yet
+      let r = await read();
+      expect([Number(r.owed) - owed0, Number(r.overdue), Number(r.overdue_count), await spent()]).toEqual([140.5, 100.5, 1, before]);
+      expect([await bill(b1), await bill(b2)]).toEqual([['overdue', 100.5, 0], ['open', 40, 0]]);
+
+      // a part, a retry of it, more than the rest, then the rest; the supplier was stopped meanwhile
+      await db.query(`select admin_supplier_active($1, false)`, [s1]);
+      expect(await failsIn(`select admin_supplier_bill_add($1, 5, 'hosting', ${day}, '${uuid(4)}')`, [s1])).toMatch(/متوقف/);
+      const p1 = await id(`admin_supplier_bill_pay($1, 60, '${uuid(5)}')`, [b1]);
+      expect(await id(`admin_supplier_bill_pay($1, 60, '${uuid(5)}')`, [b1])).toBe(p1);
+      expect(await failsIn(`select admin_supplier_bill_pay($1, 5, '${uuid(5)}')`, [b2])).toMatch(/مش مسموح/);   // another bill's request
+      expect(await bill(b1)).toEqual(['overdue', 40.5, 1]);
+      expect(await failsIn(`select admin_supplier_bill_pay($1, 40.51, '${uuid(6)}')`, [b1])).toMatch(/أكبر من الباقي/);
+      expect(await failsIn(`select admin_supplier_bill_pay($1, 0, '${uuid(6)}')`, [b1])).toMatch(/اكتب المبلغ/);
+      expect(await failsIn(`select admin_supplier_bill_void($1, 'اتسجلت غلط')`, [b1])).toMatch(/عليها دفعات/);
+      await id(`admin_supplier_bill_pay($1, 40.5, '${uuid(6)}')`, [b1]);
+      expect([await bill(b1), await spent()]).toEqual([['paid', 0, 2], before + 100.5]);
+      expect(await failsIn(`select admin_supplier_bill_pay($1, 1, '${uuid(7)}')`, [b1])).toMatch(/مدفوعة بالكامل/);
+      expect(await one(`select count(*)::int as n, sum(l.amount)::int as s from platform_journal j join platform_journal_lines l on l.journal_id = j.id where j.source_id = $1::text`, [p1])).toEqual({ n: 2, s: 0 });
+
+      // the payment stays with its supplier; voiding it gives the amount back
+      expect(await failsIn(`select admin_expense_supplier_set($1, $2)`, [p1, s2])).toMatch(/دفعة من فاتورة/);
+      await db.query(`select admin_expense_void($1, 'اتسجل غلط')`, [p1]);
+      expect([await bill(b1), await spent()]).toEqual([['overdue', 60, 1], before + 40.5]);
+
+      await db.query(`select admin_supplier_bill_void($1, 'اتسجلت غلط')`, [b2]);
+      expect(await bill(b2)).toEqual(['void', 40, 0]);
+      expect(await failsIn(`select admin_supplier_bill_pay($1, 1, '${uuid(7)}')`, [b2])).toMatch(/ملغية/);
+      r = await read();
+      expect([Number(r.owed) - owed0, r.suppliers.some((x) => x.id === s2)]).toEqual([60, false]);
+      await add(s2, '40', `${day}`, 10, 'INV-1');   // a cancelled bill frees its number
+
+      expect(await one(`select bool_and(has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')) as ok, count(*)::int as n
+        from pg_proc p where proname like 'admin_supplier_bill%'`)).toEqual({ ok: true, n: 4 });
+      expect(await one(`select has_function_privilege('authenticated', 'platform_bill_paid(uuid)', 'execute') as f,
+        has_table_privilege('authenticated', 'platform_supplier_bills', 'SELECT,INSERT,UPDATE,DELETE') as a,
+        has_table_privilege('authenticated', 'platform_bill_payments', 'SELECT,INSERT,UPDATE,DELETE') as b`)).toEqual({ f: false, a: false, b: false });
     } finally { await db.query('rollback'); }
   });
 

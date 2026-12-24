@@ -1,10 +1,11 @@
 'use client';
 
-import { isValidElement, useEffect, useState, type ReactNode } from 'react';
+import { isValidElement, useEffect, useRef, useState, type ReactNode } from 'react';
 import { cleanAdminKpiLayout, moveAdminKpi, toggleAdminKpi, type AdminKpiKey, type AdminKpiLayout } from '@/lib/admin-kpi-layout';
 import Icon from '@/components/Icon';
 import { useT } from '@/lib/prefs-context';
 import AdminReportExport, { type ReportSection } from '@/components/AdminReportExport';
+import AdminNumberSources from '@/components/AdminNumberSources';
 import AdminOverview, { type Loaded } from '@/components/AdminOverview';
 import AdminActivity, { type Activity } from '@/components/AdminActivity';
 import AdminSignupSources from '@/components/AdminSignupSources';
@@ -31,22 +32,35 @@ export default function AdminStats({ canPayments = false, canShops = false, canA
   const t = useT();
   const [layout, setLayout] = useState(() => cleanAdminKpiLayout(null));
   useEffect(() => {
+    // this device's copy first, then the account's own; a change made before it arrives wins
     try { setLayout(cleanAdminKpiLayout(JSON.parse(localStorage.getItem(KPI_LAYOUT_KEY) ?? 'null'))); } catch { /* use defaults */ }
+    void call<AdminKpiLayout | null>('admin_kpi_layout').then((saved) => {
+      if (!Array.isArray(saved?.order) || edited.current) return;
+      const mine = cleanAdminKpiLayout(saved);
+      setLayout(mine);
+      try { localStorage.setItem(KPI_LAYOUT_KEY, JSON.stringify(mine)); } catch { /* storage unavailable */ }
+    }).catch(() => { /* the device's copy stays */ });
   }, []);
+  const edited = useRef(false);
+  const saving = useRef<Promise<unknown>>(Promise.resolve());   // one after the other, so the last change is the one kept
+  const [saveFailed, setSaveFailed] = useState(false);
   const saveLayout = (next: AdminKpiLayout) => {
+    edited.current = true;
     setLayout(next);
     try { localStorage.setItem(KPI_LAYOUT_KEY, JSON.stringify(next)); } catch { /* storage unavailable */ }
+    saving.current = saving.current.then(() => call('admin_kpi_layout_save', { p_layout: next })).then(() => setSaveFailed(false), () => setSaveFailed(true));
   };
   const [preset, setPreset] = useState('14');
   const [range, setRange] = useState<[string, string]>(() => adminPeriodDates('14', cairoToday()));
   const [s, setS] = useState<Stats | null>(null);
+  const [readAt, setReadAt] = useState<Date | null>(null);
   const rangeKey = `${range[0]}:${range[1]}`;
   const [failedRange, setFailedRange] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
     setFailedRange(null);
     void call<Stats>('admin_stats', { p_from: range[0], p_to: range[1] }).then((stats) => {
-      if (active) { setS(stats); setFailedRange(null); }
+      if (active) { setS(stats); setReadAt(new Date()); setFailedRange(null); }
     }).catch(() => { if (active) setFailedRange(rangeKey); });
     return () => { active = false; };
   }, [range, rangeKey]);
@@ -145,10 +159,13 @@ export default function AdminStats({ canPayments = false, canShops = false, canA
     <section className="grid gap-3">
       {header}
       {overview}
+      {readAt && <small className="muted" data-read-at>{t('آخر تحديث: {time}', { time: readAt.toLocaleTimeString(uiLocale(), { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }) })}</small>}
+      <AdminNumberSources canBooks={canBooks} canSales={canSales} />
       <AdminReportExport title={title} period={`${range[0]} – ${range[1]}`} file={`ehlaqly-stats-${range[0]}-${range[1]}`} sections={sections} />
       <details className="card grid gap-2">
         <summary className="row" style={{ cursor: 'pointer', minHeight: 44 }}><Icon name="sliders" size={20} /><b>{t('تخصيص الكروت')}</b></summary>
-        <small className="muted">{t('التخصيص على الجهاز ده؛ التقارير بتفضل كاملة.')}</small>
+        <small className="muted">{t('التخصيص محفوظ لحسابك على كل أجهزتك؛ التقارير بتفضل كاملة.')}</small>
+        {saveFailed && <p className="err" role="alert"><span>{t('ما اتحفظش على حسابك. الترتيب محفوظ على الجهاز ده بس.')}</span></p>}
         <div className="grid gap-1">
           {layout.order.map((key, index) => (
             <div key={key} className="between wrap" style={{ gap: 8 }}>

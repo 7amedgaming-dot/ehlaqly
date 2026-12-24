@@ -388,6 +388,8 @@ test('fixed monthly expenses: a due month is paid once with one request id, a ne
   // a new schedule: name, amount, due day; the month is sent as its 1st
   await page.getByRole('button', { name: 'مصروف ثابت جديد', exact: true }).click();
   const add = page.getByRole('button', { name: 'ضيف المصروف الثابت', exact: true });
+  // the due day starts filled in, so it needs a label that stays visible
+  await expect(page.locator('label', { hasText: 'يوم الاستحقاق في الشهر (1–31)' })).toBeVisible();
   await page.getByRole('textbox', { name: 'اسم المصروف', exact: true }).fill('Claude');
   await page.getByRole('textbox', { name: 'المبلغ الشهري بالجنيه', exact: true }).fill('0');
   await expect(add).toBeDisabled();
@@ -399,4 +401,54 @@ test('fixed monthly expenses: a due month is paid once with one request id, a ne
   await expect.poll(() => saves.length).toBe(1);
   expect(saves[0]).toMatchObject({ p_id: null, p_name: 'Claude', p_category: 'hosting', p_amount: 1000, p_due_day: 30, p_starts_on: month, p_remind_days: 3 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+});
+
+test('a supplier bill is entered, then paid in parts; a lost reply is retried with the same request id', async ({ context, page }) => {
+  const bill = { id: ID, supplier: 'Railway Corp', ref: 'INV-7', category: 'hosting', note: '', amount: 500, paid: 0, left: 500, due: '2026-12-01', status: 'overdue', void_reason: null, payments: [] as object[] };
+  const data = { owed: 500, overdue: 500, overdue_count: 1, suppliers: [{ id: ID, name: 'Railway Corp', owed: 500, overdue: 500 }], bills: [bill] };
+  const adds: Record<string, unknown>[] = [], pays: Record<string, unknown>[] = [];
+  await useFixture(context, 'admin', (name, route) => {
+    if (name === 'platform_me') return route.fulfill({ json: { role: 'super_admin', perms: ['books'], aal_ok: true } });
+    if (name === 'admin_books') return route.fulfill({ json: books });
+    if (name === 'admin_ledger') return route.fulfill({ json: { treasuries: [], entries: [] } });
+    if (name === 'admin_suppliers') return route.fulfill({ json: { suppliers: [{ id: ID, name: 'Railway Corp', contact: '', terms: '', active: true, paid: 0, payments: 0, paid_total: 0, recent: [] }] } });
+    if (name === 'admin_supplier_bills') return route.fulfill({ json: data });
+    if (name === 'admin_supplier_bill_add') { adds.push(route.request().postDataJSON()); return route.fulfill({ json: ID }); }
+    if (name === 'admin_supplier_bill_pay') {
+      pays.push(route.request().postDataJSON());
+      if (pays.length === 1) return route.fulfill({ status: 400, json: { code: 'P0001', message: 'حاول تاني.' } });
+      Object.assign(bill, { paid: 200, left: 300, payments: [{ id: 'p', day: '2026-12-24', amount: 200 }] });
+      return route.fulfill({ json: ID });
+    }
+  });
+  await page.setViewportSize({ width: 320, height: 900 });
+  await openFixture(page, '/admin#books');
+  await page.getByRole('group', { name: 'السيستم المالي لاحلقلي' }).getByRole('button', { name: 'الموردين', exact: true }).click();
+  await page.getByRole('button', { name: 'فاتورة جديدة', exact: true }).click();
+  const save = page.getByRole('button', { name: 'سجّل الفاتورة', exact: true });
+  await page.getByRole('combobox', { name: 'مورد الفاتورة', exact: true }).selectOption(ID);
+  await page.getByRole('textbox', { name: 'مبلغ الفاتورة بالجنيه', exact: true }).fill('٧٥٫٥');
+  await expect(save).toBeDisabled();   // no due date yet
+  await page.getByLabel('ميعاد الاستحقاق', { exact: true }).last().fill('2027-01-05');
+  await save.click();
+  await expect.poll(() => adds.length).toBe(1);
+  expect(adds[0]).toMatchObject({ p_supplier: ID, p_amount: 75.5, p_category: 'hosting', p_due: '2027-01-05', p_request: expect.stringMatching(/^[0-9a-f-]{36}$/) });
+
+  const card = page.locator(`[data-bill="${ID}"]`);
+  await expect(card.getByText('متأخرة', { exact: true })).toBeVisible();
+  await card.getByRole('button', { name: 'ادفع', exact: true }).click();
+  const amount = card.getByRole('textbox', { name: 'هتدفع كام', exact: true }), pay = card.getByRole('button', { name: 'سجّل الدفعة', exact: true });
+  await expect(amount).toHaveValue('500');
+  await amount.fill('500.01');
+  await expect(pay).toBeDisabled();
+  await amount.fill('200');
+  await pay.click();
+  await expect(page.getByRole('alert').filter({ hasText: 'حاول تاني.' })).toBeVisible();
+  await pay.click();
+  await expect(page.getByRole('status').filter({ hasText: 'الدفعة اتسجلت' })).toBeVisible();
+  expect(pays).toHaveLength(2);
+  expect(pays[1]).toEqual(pays[0]);
+  await expect(card.getByText('باقي ٣٠٠ ج')).toBeVisible();
+  await expect(card.getByRole('button', { name: 'الغي الفاتورة', exact: true })).toHaveCount(0);   // it has a payment
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
 });
