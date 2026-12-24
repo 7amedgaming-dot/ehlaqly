@@ -16,7 +16,7 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 - New offer (R19.8, #725) is live. It switches by the database clock at the start of 31 December 2026, Cairo time: check the landing, `/barbers` and sign-up that day (server pages can lag 5 to 10 minutes). Production check: 111 subscriptions and 5 invoices unchanged; quotes correct for 110 shops on all six plans. Rehearsed on staging on 2026-12-24 (rolled back): prices and texts switch, running subscriptions do not change. Branch `fix/offer-switch-check` corrects the help answer that promised a free month (`20261223235653_faq_free_period.sql`, not merged, not applied).
 - Liquid Glass everywhere (phase 01, R3.6 / R6.2, PR #682, contains #657): tokens in `liquid-glass.css`, components in `glass-ui.css`, pointer light in `GlassLight.tsx`. iPhone-style page and highlight slides in `useSlide.ts` and `glass-ui.css`. Language, font, logo and colours unchanged. Migration `20261221233041_glass_default_for_old_saved_look.sql` clears the old automatic «light + pro» look so glass is the real default: applied on staging (6 rows) and production (17 rows) on 2026-12-22. Live check of the public pages passed: light glass by default, no page errors, no sideways scroll. Rules in [الثيم الجلاس](docs/الثيم%20الجلاس.md) section 7. Reviewed on fixture data only; a real iPhone and Android phone are still to check.
 - [L07-03](docs/LAUNCH.md#phase-07) Google Play campaign **done** 2026-12-21: #666 (Play button on the landing, `/app`, install cards; `PLAY_URL` in `src/lib/support.ts`), #668 (`PlayBanner` on «حسابي» and the barber desk home) and #669 (cron `ehlaqly-notices` sends scheduled admin notices; `/play` → Play listing) are live on Railway (920c2fc). Migrations on staging and production. The owner-approved notice «احلقلي دلوقتي على Google Play» (link `/play`) went out 23:01 UTC to 670 users (557 customers, 113 barbers), 0 failed.
-- Launch tracker: 72 / 95. See the table at the top of [docs/LAUNCH.md](docs/LAUNCH.md).
+- Launch tracker: 74 / 95. See the table at the top of [docs/LAUNCH.md](docs/LAUNCH.md).
 - Merged and live 2026-12-22: #646, #656, #658, #659, #660, #661, #662, #663, #670, #672, #673, #675, #677, #679. All migrations are on staging and production.
 - Open PRs: check `gh pr list`.
 - L03-31 done 2026-12-21: no Google data stored beyond `google_place_id`; the live search lists 99 shops and none is a test shop.
@@ -41,7 +41,7 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 | Issue #368 | Subscription V2 catalog and checkout readiness plus explicit commercial approval. |
 | R9.5 / R26.3 | Owner access to Google/Supabase identity settings and admin MFA enrollment. |
 | R27.8 / R30.1 / R31.2 | Staging acceptance, backup/restore and rollback readiness, and owner release approval. |
-| Supabase dashboard: Auth rate limits, leaked-password protection, Advisors | The owner signing in to the Supabase dashboard (deferred 2026-12-21). |
+| L03-23: password sign-ins all reach Supabase from the server IP (burst of 30) | Owner approval to turn on Supabase «IP address forwarding» and send `Sb-Forwarded-For` with the secret key. Leaked-password protection is still off. The dashboard opens from Vercel → Storage → `ehlaqly` → «Open in Supabase». |
 | Enforcing CSP | About a week from 2026-12-22 of `csp report-only:` lines in the Railway logs reviewed. Nonce CSP stays deferred. |
 | Admin Dashboard 3.0 A3.6 / A3.7 | Owner money rules. |
 | Barber Smart Home F | Signed-in and device acceptance ([plan](docs/archive/BARBER_SMART_HOME_PLAN.md)). |
@@ -86,4 +86,4 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 1. Check the glass screens and the slides on a real iPhone and Android phone, signed in as customer, barber and admin (L05-17).
 2. Read `csp report-only:` in the Railway logs for a week, then propose enforcing it.
 3. Started 2026-12-22 (booking, invoice and review done; next: reminders, other shop roles, admin team roles, plan payment). Launch phase 05: signed-in user journeys on Staging (customer, barber, admin), including signing up again with the same Google account after deleting one (#356 was closed by #570; this checks it end to end).
-4. The owner: the Supabase dashboard items in the table above.
+4. The owner: the Supabase item (L03-23) in the table above.
