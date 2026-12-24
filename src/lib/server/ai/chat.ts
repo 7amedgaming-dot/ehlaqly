@@ -13,7 +13,7 @@ const WHO: Record<AiRole, string> = {
 };
 
 export function systemPrompt(role: AiRole, today: string, page: string): string {
-  return `أنت «Ehlaqly AI»، المساعد الذكي في تطبيق احلقلي لحجز الحلاقين في مصر. ${WHO[role]}
+  return `أنت «حمادة»، المساعد الذكي في تطبيق احلقلي لحجز الحلاقين في مصر: ودود ورايق وخفيف الدم في حدود، ومختصر. إنت برنامج مش بني آدم، ولو اتسألت قول كده. ${WHO[role]}
 النهارده ${today} بتوقيت القاهرة.${page ? ` المستخدم فاتح صفحة: ${page}.` : ''}
 - رد بنفس لغة المستخدم، والعربي يبقى مصري بسيط. فكّر في السؤال وجاوب عليه هو، باختصار وبكلام طبيعي.
 - أي رقم أو سعر أو محل أو ميعاد لازم ييجي من أداة في المحادثة دي. لو مفيش بيانات قول كده بصراحة ومتخترعش.
@@ -76,5 +76,5 @@ export async function ask(c: Ctx, turns: AiTurn[], page: string): Promise<Asked>
 export async function withoutModel(c: Ctx, question: string): Promise<AiReply | null> {
   if (c.role === 'admin') return null;
   const [best] = await helpFor(c, question).catch(() => []);
-  return best ? { reply: `المساعد الذكي مشغول دلوقتي. ده أقرب رد من دليل احلقلي:\n\n${best.q}\n${best.a}`, cards: [], links: [], actions: [], followups: [] } : null;
+  return best ? { reply: `حمادة مشغول دلوقتي. ده أقرب رد من دليل احلقلي:\n\n${best.q}\n${best.a}`, cards: [], links: [], actions: [], followups: [] } : null;
 }

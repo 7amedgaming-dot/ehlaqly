@@ -17,7 +17,7 @@ const ROLES: AiRole[] = ['admin', 'barber', 'customer'];
 const PER_DAY: Record<AiRole, number> = { admin: 100, barber: 30, customer: 15 };
 /** Questions a day for the whole site: the free quota is shared by everyone. */
 const siteDaily = () => Number(process.env.AI_GLOBAL_DAILY) || 300;
-const BUSY = 'المساعد الذكي مشغول دلوقتي. جرّب كمان شوية.';
+const BUSY = 'حمادة مشغول دلوقتي. جرّب كمان شوية.';
 const no = (error: string, status: number) => Response.json({ error }, { status });
 
 function readTurns(x: unknown): AiTurn[] | null {
@@ -40,7 +40,7 @@ export async function POST(req: Request) {
 
   const flags = await db.rpc('app_flags');
   if (flags.error) return no(BUSY, 503);
-  if (!flags.data?.[aiFlag(role)]?.on) return no('المساعد الذكي مش متاح دلوقتي.', 403);
+  if (!flags.data?.[aiFlag(role)]?.on) return no('حمادة مش متاح دلوقتي.', 403);
 
   let perms: string[] = [], shop: Ctx['shop'] = null;
   if (role === 'admin') {

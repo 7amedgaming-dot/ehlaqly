@@ -21,8 +21,8 @@ for (const width of [320, 1280]) test(`the admin asks and gets an answer with li
   await context.route('**/api/ai/chat', async (route) => { asked.push(route.request().postDataJSON()); await route.fulfill({ json: answer }); });
   await page.setViewportSize({ width, height: 800 });
   await openFixture(page, '/admin#home');
-  await page.getByRole('button', { name: 'اسأل Ehlaqly AI' }).click();
-  const chat = page.getByRole('dialog', { name: 'Ehlaqly AI' });
+  await page.getByRole('button', { name: 'اسأل حمادة' }).click();
+  const chat = page.getByRole('dialog', { name: 'حمادة' });
   await chat.getByRole('button', { name: 'اعملي تقرير أداء المشروع الشهر ده' }).click();
   await expect(chat.getByText('الشهر ده أحسن من اللي فات.')).toBeVisible();
   const box = await chat.getByRole('textbox').boundingBox();
@@ -42,14 +42,14 @@ test('no button while the switch is off', async ({ context, page }) => {
   await useAdmin(context, { ai_customer: { on: true } });
   await openFixture(page, '/admin#home');
   await expect(page.getByRole('navigation', { name: 'أقسام الإدارة' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'اسأل Ehlaqly AI' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'اسأل حمادة' })).toHaveCount(0);
 });
 
 test('a failed question goes back to the box', async ({ context, page }) => {
   await useAdmin(context, on);
-  await context.route('**/api/ai/chat', (route) => route.fulfill({ status: 503, json: { error: 'المساعد الذكي مشغول دلوقتي. جرّب كمان شوية.' } }));
+  await context.route('**/api/ai/chat', (route) => route.fulfill({ status: 503, json: { error: 'حمادة مشغول دلوقتي. جرّب كمان شوية.' } }));
   await openFixture(page, '/admin#home');
-  await page.getByRole('button', { name: 'اسأل Ehlaqly AI' }).click();
+  await page.getByRole('button', { name: 'اسأل حمادة' }).click();
   await page.getByRole('textbox', { name: 'اكتب سؤالك...' }).fill('كام محل؟');
   await page.getByRole('button', { name: 'ابعت', exact: true }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'مشغول' })).toBeVisible();
@@ -66,7 +66,7 @@ test('an expense is saved only after «سجّل», and only once', async ({ cont
     actions: [{ kind: 'expense', shop: 'shop-1', category: 'power', categoryName: 'كهرباء', amount: 500, note: '' }] } }));
   await page.setViewportSize({ width: 390, height: 800 });
   await openFixture(page, '/bookings');
-  await page.getByRole('button', { name: 'اسأل Ehlaqly AI' }).click();
+  await page.getByRole('button', { name: 'اسأل حمادة' }).click();
   await page.getByRole('textbox', { name: 'اكتب سؤالك...' }).fill('سجل مصروف كهرباء 500 جنيه');
   await page.getByRole('button', { name: 'ابعت', exact: true }).click();
   const card = page.getByRole('group', { name: 'تسجيل مصروف' });

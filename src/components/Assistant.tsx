@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import Hamada from '@/components/Hamada';
 import Icon from '@/components/Icon';
 import { usePrefs } from '@/lib/prefs-context';
 import { useSession } from '@/lib/session';
@@ -10,9 +11,9 @@ import { aiFlag, type AiAction, type AiReply, type AiRole } from '@/lib/ai';
 type Line = { role: 'user' | 'assistant'; content: string; more?: AiReply };
 
 const HELLO: Record<AiRole, string> = {
-  admin: 'أنا مساعدك في إدارة وتحليل احلقلي. اسألني عن أي رقم أو قرار.',
-  barber: 'أنا مساعدك في إدارة المحل. اسألني عن المبيعات والأرباح والمخزون، أو خد رأيي.',
-  customer: 'أنا هساعدك تلاقي الحلاق المناسب، وتعرف الأسعار والمواعيد ودورك.',
+  admin: 'هساعدك تدير احلقلي وتفهم أرقامه. اسألني عن أي رقم أو قرار.',
+  barber: 'هساعدك تدير محلك. اسألني عن المبيعات والأرباح والمخزون، أو خد رأيي.',
+  customer: 'هساعدك تلاقي الحلاق المناسب، وتعرف الأسعار والمواعيد ودورك.',
 };
 const TRY: Record<AiRole, string[]> = {
   admin: ['اعملي تقرير أداء المشروع الشهر ده', 'قارن الشهر ده بالشهر اللي فات وقولي نعمل إيه', 'منين بييجي أكتر محلات جديدة؟'],
@@ -20,14 +21,14 @@ const TRY: Record<AiRole, string[]> = {
   customer: ['رشحلي حلاق قريب وسعره كويس', 'فاضل كام على دوري؟', 'إزاي أحجز ميعاد؟'],
 };
 
-/** The floating Ehlaqly AI button and its chat. Hidden until the admin turns on this role's switch. */
+/** «حمادة», the face and name of Ehlaqly AI (owner 2026-12-24): the floating button and the chat. Hidden until the admin turns on this role's switch. */
 export default function Assistant({ role, shop }: { role: AiRole; shop?: string }) {
   const { ai, t } = usePrefs();
   const [open, setOpen] = useState(false);
   const [lines, setLines] = useState<Line[]>([]);   // shortcut: lives until the page is reloaded, saved history needs its own table
   if (!ai?.includes(aiFlag(role))) return null;
   return <>
-    <button type="button" className="ai-fab" onClick={() => setOpen(true)} aria-label={t('اسأل Ehlaqly AI')} title={t('اسأل Ehlaqly AI')}><Icon name="sparkles" size={26} /></button>
+    <button type="button" className="ai-fab" onClick={() => setOpen(true)} aria-label={t('اسأل حمادة')} title={t('اسأل حمادة')}><Hamada role={role} size={58} /></button>
     {open && <Chat role={role} shop={shop} lines={lines} setLines={setLines} onClose={() => setOpen(false)} />}
   </>;
 }
@@ -43,7 +44,11 @@ function Chat({ role, shop, lines, setLines, onClose }: {
   const box = useRef<HTMLDivElement>(null);
   const stop = useRef<AbortController | null>(null);
   useEffect(() => () => stop.current?.abort(), []);
-  useEffect(() => { box.current?.scrollTo({ top: box.current.scrollHeight }); }, [lines, busy]);
+  useEffect(() => {
+    const log = box.current, end = log?.lastElementChild as HTMLElement | null | undefined;
+    // a long answer opens at its first line, anything else at the bottom
+    log?.scrollTo({ top: lines.at(-1)?.role === 'assistant' && end ? end.offsetTop - log.offsetTop : log.scrollHeight });
+  }, [lines, busy]);
 
   const send = async (question: string) => {
     const q = question.trim();
@@ -77,19 +82,19 @@ function Chat({ role, shop, lines, setLines, onClose }: {
 
   return (
     <div className="sheet-back" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <section className="ai-sheet" role="dialog" aria-modal="true" aria-label="Ehlaqly AI">
+      <section className="ai-sheet" role="dialog" aria-modal="true" aria-label={t('حمادة')}>
         <header className="ai-head">
-          <span className="ai-mark" aria-hidden><Icon name="sparkles" size={22} /></span>
-          <span className="ai-title"><b>Ehlaqly AI</b><span className="muted small">{t('مساعدك الذكي')}</span></span>
+          <span className="ai-mark"><Hamada role={role} mood={busy ? 'thinking' : 'idle'} size={46} /></span>
+          <span className="ai-title"><b>{t('حمادة')}</b><span className="muted small">{t('مساعدك الذكي من احلقلي')}</span></span>
           {lines.length > 0 && <button type="button" className="btn sm ghost" disabled={busy} onClick={() => { setLines([]); setErr(null); }} aria-label={t('محادثة جديدة')} title={t('محادثة جديدة')}><Icon name="plus" size={18} /></button>}
           <button type="button" data-close className="btn sm ghost" onClick={onClose} aria-label={t('إغلاق')}><Icon name="x" size={18} /></button>
         </header>
         <div className="ai-log" ref={box} role="log" aria-live="polite" aria-label={t('المحادثة')}>
-          {!lines.length && <p className="ai-msg">{t(HELLO[role])}</p>}
+          {!lines.length && <div className="ai-hello"><Hamada role={role} mood="hello" bust size={190} /><b>{t('أهلاً بيك، أنا حمادة')}</b><p className="muted">{t(HELLO[role])}</p></div>}
           {lines.map((l, i) => l.role === 'user'
             ? <p key={i} className="ai-msg mine" dir="auto">{l.content}</p>
             : <div key={i} className="ai-msg"><p dir="auto">{l.content}</p>{l.more && <Extras more={l.more} onClose={onClose} />}<Copy text={l.content} /></div>)}
-          {busy && <p className="ai-msg ai-wait muted" role="status"><span className="ai-dots" aria-hidden><i /><i /><i /></span>{t('بيفكر...')}</p>}
+          {busy && <p className="ai-msg ai-wait muted" role="status"><span className="ai-dots" aria-hidden><i /><i /><i /></span>{t('حمادة بيفكر...')}</p>}
         </div>
         {err && <p className="err small" role="alert">{err}</p>}
         {!busy && chips.length > 0 && <div className="ai-chips">{chips.map((q) => <button key={q} type="button" className="chip" onClick={() => void send(lines.length ? q : t(q))}>{lines.length ? q : t(q)}</button>)}</div>}
