@@ -21,7 +21,7 @@ export function shopShareText(info: DeskInfo, slug: string): string {
 
 /**
  * «ابعت لينك محلي» (U-2.5): WhatsApp opens on the barber's phone with the message ready; nothing is
- * sent by itself. The printable price list with a QR lives in «QR والشاشة» on the system plans.
+ * sent by itself. The printable price list with a QR lives in «QR المحل» on the system plans.
  */
 export default function ShareShop({ info, slug }: { info: DeskInfo | null; slug: string }) {
   const t = useT();

@@ -1,17 +1,16 @@
 # Ehlaqly (احلقلي)
 
-[Ehlaqly 2.0 execution plan](docs/archive/plan.md)
-
 > **[النسخة العربية ← README.ar.md](README.ar.md)**
 >
 > **Working with an AI agent?** It must read [`AGENTS.md`](AGENTS.md) first.
 
-**Book your turn at the barber without waiting.** Customers see nearby barbers with prices, photos and free chairs, and book now, for a time slot. Shops get a desk on phone or computer with requests, the queue, a cashier, invoices and reports.
+**Book your turn at the barber without waiting.** Customers see nearby barbers with prices, photos and free chairs, and book the next turn or a time slot. Shops get a desk on phone or computer with requests, the queue, a cashier, invoices and reports.
 
 - **Site:** https://ehlaqly.com
-- **Android app:** https://ehlaqly.com/app (APK), or Google Play package `com.ehlaqly.app`
+- **User guide (Arabic PDF, with pictures):** [public/guide/ehlaqly-guide.pdf](public/guide/ehlaqly-guide.pdf), served at https://ehlaqly.com/guide/ehlaqly-guide.pdf
+- **Android app:** [Google Play](https://play.google.com/store/apps/details?id=com.ehlaqly.app), or the APK at https://ehlaqly.com/app
 - **Customers never pay Ehlaqly.** Shops pay a monthly plan.
-- **Status:** in development, not launched (November 2026). ehlaqly.com is deployed for testing; the accounts and shops in the database belong to the team and testers. It is being built to go to production and be sold, so every change is made to production standards. Work follows the owner's master plan (`docs/MASTER_REQUIREMENTS.md`); the feature freeze was lifted for it. The script test data (see [Running locally](#running-locally)) may be in the database too; it is removed before launch.
+- **Status (December 2026):** in development, not officially launched. ehlaqly.com and the Google Play app are live for testing; the accounts and shops in the database belong to the team and testers. Every change is made to production standards. Work follows the owner's master plan ([docs/MASTER_REQUIREMENTS.md](docs/MASTER_REQUIREMENTS.md)); [HANDOFF.md](HANDOFF.md) says where it stands now.
 
 ---
 
@@ -29,7 +28,7 @@
 11. [Security](#security)
 12. [Environment variables](#environment-variables)
 13. [Other docs](#other-docs)
-14. [✅ What's next (checklist)](#-whats-next-checklist)
+14. [What's next](#whats-next)
 
 ---
 
@@ -38,43 +37,48 @@
 ### 👤 Customer
 | Screen | What they see / do |
 |---|---|
-| **Home** | Current booking, "book like last time", loyalty card, nearby barbers |
-| **Explore** | Barbers around them (location or chosen area). Filters: nearest, free chair now, top rated, cheapest |
+| **Home** | Current booking, nearest open barber, nearby shops. Asks for the location on every new open; an area can be chosen instead |
+| **Search** | By shop name, area, service or shop code; distance circles and filters |
 | **Shop page** (`/s/<slug>`) | Photos, prices, hours, barbers, reviews. **Booking:** now (queue) or a time slot (half-hour slots, up to two weeks ahead), up to 5 people each with their own services, optional barber and haircut style |
 | **Barber page** (`/b/<id>`) | One barber's profile and "book with …" |
-| **My bookings** and status (`/r/<id>`) | Live status of each booking (pending, confirmed, in queue, your turn…), cancel, book again |
-| **My account** | Profile, favorites, loyalty and devices. Settings and help also link to notification preferences, privacy, and account deletion. |
+| **My bookings** and ticket (`/r/<id>`) | Live status (pending, confirmed, in queue, your turn…), chat with the shop (photos, ready replies), on my way / arrived / running late, share, change, cancel, book again |
+| **My account** | Profile, favourites, loyalty, registered devices, look, language, notifications, privacy, account deletion |
 
-- After a visit: **rate it** (stars and a comment).
+- After a visit: **rate it** (stars and a comment), editable for 30 days.
+- **Attendance rules:** 10 minutes of grace; 3 no-shows in 30 days stop booking for 7 days; a customer can object to a no-show within 14 days. No money penalties.
 - **Deleting the account:** customers delete it right away at `/delete-account`. Shops keep their records (finished bookings, invoices) without the name or phone; reviews stay as «زبون».
 - Barbers not on Ehlaqly yet appear from the map, with booking turned off.
 
 ### ✂️ Barber and shop owner (`/barber`)
-**Bottom bar:** Home · Requests · Sell · Queue · More (the simple tier: Requests · Numbers · Shop)
+**Bottom bar:** Requests · Queue · Sell · Shop system · More (Plus, Pro, Business); Requests · Request log · More (Startup, Basic); System · Sell · More (System Only)
 
 | Screen | Shop owner | Worker barber (joined with the invite code) |
 |---|---|---|
 | **Home** | Today: sales, bookings, waiting, free slots, low stock, bookings without an invoice | Same, plus **check in / check out** |
-| **Requests** | Accept or reject (with the customer's history), done, no-show, auto-accept switch | Same, without changing auto-accept |
+| **Requests** | Accept, reject or suggest another time within 10 minutes (with the customer's history), chat, done, no-show, auto-accept switch | Same, without changing auto-accept |
 | **Sell (cashier)** | Cart of services, products, drinks and custom items; discount, payment method, invoice, WhatsApp share. A booking is charged **at the price it was booked at** | Same |
 | **Queue** | Chairs and the queue | Same |
 | **More → Account** | Profile, shop, plan, devices, settings, and help | Personal profile and devices, settings, and help |
-| **More → Reports** | Sales, **expenses and profit** | Sales only |
+| **More → Reports** | Sales, **expenses and profit**, suggested next steps | Sales only |
 | **More → Invoices** | Search, print, **void** (invoices are never deleted) | Void today's only |
 | **More → Customers** | The shop's private customer book and notes | Same |
 | **More → Services / Products / Drinks** | Prices, on/off, photos, stock | Read only |
-| **Shop settings** | Plan and payment, offers and loyalty, team and commissions, reviews and replies, QR and queue screen (`/screen/<slug>`), shop details | My profile, reviews, QR |
+| **Shop settings** | Plan and payment, offers and loyalty, team, roles and commissions, reviews and replies, door QR, audit log, shop details | My profile, reviews, QR |
 
-- **3 tiers:** "simple shop" (requests on the phone), "system shop" (chairs and an automatic queue), "big shop" (no monthly limit).
-- **Barbers can't delete their own account.** They send a request, and the management deletes it from the dashboard (see below).
+- **Accounts:** daily close, treasury, expenses (fixed ones repeat monthly), staff pay and advances, suppliers, stock count, Excel import.
+- **Growth:** weekly offer to past customers, referral rewards (10 new customers = a free month), and marketing packages by MEDIA ZONE.
+- **Deleting the account:** at `/delete-account`, with 30 days to change one's mind. The management can do it from the dashboard too.
 
 ### 🛠️ Management (`/admin`)
-- **Numbers:** customers, bookings, accept rate, no-shows, by day and by area.
+- **Today's decisions:** what waits for an answer (shops, payments, support, expiring plans), then a quick overview.
+- **Numbers:** site visits, installs, customers, bookings, accept rate, no-shows, by day and by area.
 - **Shops waiting for activation:** activate (starts the free period), set the location.
 - **All shops:** state, plan, rating, the "verified" badge, "show everywhere".
 - **Plan payments:** Ehlaqly's payment numbers, confirm or reject payments, payment history.
 - **Reviews:** hide abusive or fake ones.
 - **Deleting a barber or shop owner account:** search by name or phone, see what it touches, confirm. Their shops close for good (hidden, live bookings cancelled and each customer told, an unpaid plan invoice voided, paid invoices and cashier invoices kept), their barbers are unlinked and told, chairs in other shops are unlinked and those owners told, personal data is wiped and the login is disabled (`admin_delete_account` + `/api/admin/delete-account`).
+- **Shop follow-up (CRM):** stages, owners, bulk assign, WhatsApp templates, sales leads with a do-not-contact list, assisted sign-up drafts.
+- **Bookings, notices, support, security:** booking quality and no-show objections, scheduled notices with delivery numbers, tickets, team roles, switches and maintenance.
 - **Barbers on the map:** add barbers not on Ehlaqly yet, handle "this is my shop" claims.
 
 ---
@@ -85,15 +89,20 @@
 > select admin_set_plan('start', 600, 500, 50);   -- as the admin: 600 EGP, 500 customers, 50% off the first paid month
 > ```
 
-| Plan | Tier | Ehlaqly customers per month | Current price |
-|---|---|---|---|
-| Simple shop (`start`) | 3 | 500 | 500 EGP / month |
-| System shop (`pro`) | 2 | 2,000 | 1,000 EGP / month |
-| Big shop (`chain`) | 1 | unlimited | 5,000 EGP / month |
+| Plan | Key | For |
+|---|---|---|
+| سيستم فقط (System Only) | `system` | Cashier and accounts, no listing or online booking |
+| ستارت أب (Startup) | `startup` | A shop starting out: requests on the phone |
+| الأساسي (Basic) | `start` | Requests on the phone, higher limit |
+| بلس (Plus) | `plus` | Queue, cashier and accounts |
+| الاحترافي (Pro) | `pro` | The same with higher limits |
+| بيزنس (Business) | `chain` | Several branches, customised look |
+
+Current prices and limits: https://ehlaqly.com/barbers
 
 - **Offers:** shops registered by 30 Dec 2026 are free until 1 Feb 2027. From 31 Dec: 7 free days, first paid month at 50% off the original price, then the normal price. System Only: 7 free days, no discount. Once per owner.
 - **Yearly** costs 10 months.
-- **Payment:** Vodafone Cash or InstaPay to Ehlaqly's numbers; the shop sends the reference and the management confirms.
+- **Payment:** Vodafone Cash or InstaPay to Ehlaqly's numbers; the shop sends the payer number and a picture of the transfer, and the management confirms. After expiry there are 7 days of grace.
 - **What counts toward the plan:** every person in an Ehlaqly booking, once accepted. Cashier invoices don't count.
 
 ---
@@ -103,7 +112,7 @@
 |---|---|---|
 | UI | **Next.js 16** (App Router), **React 19**, **TypeScript** | Pages and screens; TypeScript catches mistakes before the code runs |
 | Styling | **Tailwind 4** and one file, `src/app/globals.css` | Colours and dark mode |
-| Database | **Supabase**: Postgres 17 (Frankfurt), Auth, Storage, Realtime, pg_cron | **All business rules** live here (about 190 SQL functions) |
+| Database | **Supabase**: Postgres 17 (Frankfurt), Auth, Storage, Realtime, pg_cron | **All business rules** live here |
 | Hosting | **Railway** at `ehlaqly.com` | Deploy after every merge to `main` (press Deploy in Railway) |
 | E-mail | **Resend** | Railway blocks SMTP ports |
 | Mobile | PWA, and an Android app (Capacitor) that opens the site | Every deploy reaches the app |
@@ -142,13 +151,13 @@ scripts/
   db-migrate.cjs         applies new migrations (from main only)
   new-migration.cjs      creates a new migration file with the right timestamp
   seed-dev.cjs           staging-only test data
+  guide/                 makes the PDF guide, the app photos and the Google Play pictures
 src/app/
-  (customer)/            customer screens: explore · s/[slug] · b/[id] · bookings · r/[id] · visit · account
+  (customer)/            customer screens: explore · s/[slug] · b/[id] · bookings · r/[id] · account
   barber/                the whole shop desk
   admin/                 the management dashboard
   barbers/ · terms/      the barbers' page with prices, and the terms (prices from the database)
   api/                   the server: account (+ delete) · admin/delete-account · otp · password · push/flush · shop-photo · nearby · place · whatsapp …
-  screen/[slug]/         the queue screen for the shop's TV
   login/ · auth/         sign-in, sign-in callback, password reset
   privacy/ · delete-account/   required by Google Play
 src/components/          screens: LiveShop (shop page and booking) · NearbyBarbers · Admin* · barber/* (Pos, Dashboard, Catalog, Invoice …)
@@ -158,9 +167,9 @@ src/lib/
   plans.ts               plan types and wording (prices come from the database)
   catalog.ts             base services, haircut styles, plan wording
   server/                server-only code: otp.ts (rate limits, client IP), mail.ts, plans.ts, fcm.ts
-public/                  sw.js · icons · ehlaqly.apk · .well-known/assetlinks.json
+public/                  guide (PDF) · sw.js · icons · ehlaqly.apk · .well-known/assetlinks.json
 android-app/             the Android app (Capacitor), built by GitHub Actions
-docs/                    Railway, WhatsApp, Google Play, Supabase, the master plan
+docs/                    see docs/README.md, the map of every document
 ```
 
 ---
@@ -192,7 +201,7 @@ npx next start -p 3100                        # http://localhost:3100
   - Or **Supabase → SQL Editor**: paste the file between `begin;` and `commit;`, and add at the end `insert into public._migrations(name) values ('file_name.sql');`.
 - `node scripts/db-migrate.cjs --check` shows what is applied and what is pending (read-only).
 - **CI fails** on two files with the same timestamp, and on a PR whose new migration sorts before the latest one on `main` (`scripts/migration-order.cjs`). `db-migrate.cjs` also refuses to apply a file that sorts before one already applied.
-- **Main tables:** `shops`, `chairs`, `shop_services`, `tickets` (one per person in a booking), `plans`, `subscriptions`, `invoices`, `receipts` (cashier invoices), `shop_items` (products and drinks), `shop_customers`, `reviews`, `notifications`, `home_requests`.
+- **Main tables:** `shops`, `chairs`, `shop_services`, `tickets` (one per person in a booking), `plans`, `subscriptions`, `invoices`, `receipts` (cashier invoices), `shop_items` (products and drinks), `shop_customers`, `reviews`, `notifications`.
 - **Scheduled jobs (pg_cron):** every minute the queue, requests, reminders and push; every hour "time for a haircut?", subscriptions, and rate-limit cleanup; every night `housekeeping()` deletes day-old verification codes and notifications older than 90 days.
 
 ---
@@ -215,7 +224,7 @@ Example: "a shop can close bookings on a given day".
 ---
 
 ## Tests and CI
-- **About 280 tests** (279 on 2026-11-30). Database tests run **every real migration** on PGlite (except `cron_and_lock`) and exercise the rules the way users do: `as(user)`, then `select function(...)`.
+- Database tests run **every real migration** on PGlite (except `cron_and_lock`) and exercise the rules the way users do: `as(user)`, then `select function(...)`.
 - **GitHub Actions** (`.github/workflows/ci.yml`): type-check, tests and build on every push and PR; the browser tests (e2e) run as a second job beside them, and the `check` job passes only when both do.
 - **Rule:** every new rule or bug fix gets a test, ideally one you've seen **fail without the fix**.
 
@@ -265,42 +274,13 @@ Example: "a shop can close bookings on a given day".
 - [`CLAUDE.md`](CLAUDE.md): short rules for anyone (or any AI) working on the project.
 - [`docs/railway.md`](docs/railway.md): hosting, domain and e-mail.
 - [`docs/auth-methods.md`](docs/auth-methods.md): sign-up, sign-in, the phone check (BeOn) and account recovery.
+- [`docs/README.md`](docs/README.md): the map of every document. [`docs/MARKETING_PLAN.md`](docs/MARKETING_PLAN.md): the marketing plan.
 - [`HANDOFF.md`](HANDOFF.md): where the work stands now and the next step.
 - [`docs/whatsapp-otp.md`](docs/whatsapp-otp.md): the Meta WhatsApp check (in the code, not in use).
 - [`docs/android-app.md`](docs/android-app.md), [`docs/google-play.md`](docs/google-play.md): the app and Google Play.
 
 ---
 
-## ✅ What's next (checklist)
+## What's next
 
-### Before launch (must)
-- [x] **Remove the old hand-made test data.** Done 2026-11-23: 7 shops and 12 accounts deleted after review (a JSON snapshot was kept outside git). 7 test shops (e.g. «محل تيست», «صالون احلقلي التجريبي») and about 14 accounts made by hand during development, including the `0000` demo account. **Review the list first: keep the team's real accounts** (the real admin, the owners).
-- [ ] **Review test data with the owner.** No cleanup without specific approval and a backup. Never seed production.
-- [ ] **WhatsApp phone check:** switched on with BeOn (`PHONE_CHECK=beon`; the live site asks for a code). Left open until a real code is confirmed arriving on a phone and `docs/auth-methods.md` matches. Without it, anyone can sign up with a number that isn't theirs.
-- [ ] **Error monitoring:** Sentry is live (R27.9, org `ehlaqly`, project `ehlaqly-web`). Cron alert: monitor `database-cron` (push flush every minute).
-- [x] **Deploy only after CI passes:** Railway Wait for CI is enabled. The #197 release waited on main CI before building.
-- [ ] **Protect `main`:** no direct pushes, merges through green PRs only (needs the repo owner).
-
-### Management dashboard
-- [x] **Delete a barber or owner account from the dashboard**, handling the shop, its bookings and invoices. (Barbers can't delete their own account.) (#50)
-- [x] **Edit plan prices from the dashboard** instead of SQL. (#39)
-
-### Technical
-- [x] **Scheduled cleanup:** old verification codes and old notifications, nightly `housekeeping()` on pg_cron. (#39)
-- [ ] **A booking event log** (`ticket_events`): who changed a status and when, for debugging.
-- [x] **Stable error codes** from the database instead of matching Arabic messages. (#39)
-- [ ] **The APK out of git** (Google Play link or Supabase Storage).
-- [x] **Upgrade to Next.js 16** (then drop the `postcss` override). (#40)
-
-### Money and growth
-
-> The master plan decides these (`docs/MASTER_REQUIREMENTS.md`): payments stay manual (no Paymob).
-
-- [ ] ~~**Online payments** (Paymob)~~: not in the master plan; payments stay manual.
-- [ ] **A Google Places key** with a monthly spending cap.
-- [ ] **iPhone** (Capacitor on the same code).
-- [ ] **Commercial registration and tax card** (needed for Paymob and a company Google Play account).
-
-### Last, after everything else (owner's decision, 2026-12-02)
-- [ ] **A staging environment:** a Railway staging service and a separate Supabase project with test data only.
-- [ ] **Database backups** with a tested restore (e.g. Supabase Pro point-in-time restore), and the rollback plan.
+The one task tracker is [docs/LAUNCH.md](docs/LAUNCH.md); requirements are in [docs/MASTER_REQUIREMENTS.md](docs/MASTER_REQUIREMENTS.md). This page keeps no list of its own, so it can't go out of date.
