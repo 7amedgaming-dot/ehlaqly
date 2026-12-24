@@ -137,6 +137,14 @@ describe('tools', () => {
     const { data } = await runTool(ctx('admin', () => ({ platform_expected_egp: 250, rejected: 16, secret: 1, previous: { rejected: 2 } }), { perms: ['stats'] }), 'get_dashboard_summary', '{}');
     expect(data).toEqual({ subscription_invoices_not_paid_yet_egp: 250, app_bookings_refused_or_expired_without_reply: 16, previous: { app_bookings_refused_or_expired_without_reply: 2 } });
   });
+  it('says what the reports cannot explain, and never sends a typed reason', async () => {
+    const admin = (d: unknown) => ctx('admin', () => d, { perms: ['bookings.read', 'books'] });
+    const bookings = await runTool(admin({ total: 114, by_status: { rejected: 1 }, rows: [{ reason: 'زبون سري' }] }), 'get_bookings_report', '{}');
+    expect(bookings.data).toMatchObject({ total: 114, note: expect.stringContaining('متخمنهاش') });
+    expect(JSON.stringify(bookings)).not.toContain('زبون سري');
+    const books = await runTool(admin({ revenue_egp: 0, invoices: 0 }), 'get_financial_report', '{}');
+    expect(books.data).toMatchObject({ revenue_egp: 0, paid_subscription_invoices: 0, note: expect.stringContaining('مفيش محل دفع') });
+  });
   it('says when the source of new shops was not recorded', async () => {
     const rows = [{ source: null, campaign: null, shops: 147 }, { source: 'fb', campaign: 'dec', shops: 3 }];
     const { data, card } = await runTool(ctx('admin', () => rows, { perms: ['stats'] }), 'get_signup_sources', '{}');
