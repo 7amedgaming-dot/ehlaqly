@@ -11294,6 +11294,48 @@ describe('duplicate reminders and race fixes (refactor PR 2)', () => {
     } finally { await db.query('rollback'); }
   });
 
+  it('requests_tick reminds the owner once, halfway through the reply limit, and the expiry notice opens the request', async () => {
+    await db.query('begin');
+    try {
+      await clearQueue();
+      await as(OWNER); await db.query(`select shop_set_auto_accept($1, false)`, [shop]);
+      await as(C2);
+      const r = (await one<{ r: { request_id: string } }>(`select book($1, '[["hair"],["hair"]]'::jsonb) as r`, [shop]))!.r;
+      const reminders = async () => (await one<{ n: number }>(
+        `select count(*)::int as n from notifications where user_id = $1 and title = 'طلب حجز مستني ردك'`, [OWNER]))!.n;
+      const age = (min: number) => db.query(`update tickets set requested_at = now() - make_interval(mins => $2) where group_id = $1`, [r.request_id, min]);
+      const before = await reminders();
+      await age(4); await db.query(`select requests_tick()`);
+      expect(await reminders()).toBe(before);
+      await age(6); await db.query(`select requests_tick()`);
+      expect(await reminders()).toBe(before + 1);   // two people, one reminder
+      await db.query(`select requests_tick()`);
+      expect(await reminders()).toBe(before + 1);
+      await age(11); await db.query(`select requests_tick()`);
+      expect(await reminders()).toBe(before + 1);
+      expect(await one(`select url from notifications where user_id = $1 and title = 'المحل ما ردش على طلبك' order by id desc limit 1`, [C2]))
+        .toEqual({ url: `/r/${r.request_id}` });
+      expect(await one(`select notify_topic('bell', $1, 'طلب حجز مستني ردك') as t`, [shop])).toEqual({ t: 'request' });
+    } finally { await db.query('rollback'); }
+  });
+
+  it('a request already expired, or waiting on the customer, brings no reminder', async () => {
+    await db.query('begin');
+    try {
+      await clearQueue();
+      await as(OWNER); await db.query(`select shop_set_auto_accept($1, false)`, [shop]);
+      await as(C2);
+      const r = (await one<{ r: { request_id: string } }>(`select book($1, '[["hair"]]'::jsonb) as r`, [shop]))!.r;
+      const reminded = async () => (await one<{ x: boolean }>(`select bool_or(reminded_at is not null) as x from tickets where group_id = $1`, [r.request_id]))!.x;
+      await db.query(`update tickets set requested_at = now() - interval '6 minutes', proposed_at = now() + interval '2 hours' where group_id = $1`, [r.request_id]);
+      await db.query(`select requests_tick()`);
+      expect(await reminded()).toBe(false);
+      await db.query(`update tickets set requested_at = now() - interval '11 minutes', proposed_at = null where group_id = $1`, [r.request_id]);
+      await db.query(`select requests_tick()`);
+      expect(await reminded()).toBe(false);
+    } finally { await db.query('rollback'); }
+  });
+
   it('auto-accept turns into a request only on a business refusal, not on a real error', async () => {
     await db.query('begin');
     try {
