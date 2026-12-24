@@ -6,6 +6,7 @@ import Icon from '@/components/Icon';
 import { useT } from '@/lib/prefs-context';
 import AdminReportExport, { type ReportSection } from '@/components/AdminReportExport';
 import AdminNumberSources from '@/components/AdminNumberSources';
+import AdminHomeReport from '@/components/AdminHomeReport';
 import AdminLiveNow from '@/components/AdminLiveNow';
 import AdminOverview, { type Loaded } from '@/components/AdminOverview';
 import AdminActivity, { type Activity } from '@/components/AdminActivity';
@@ -213,16 +214,15 @@ export default function AdminStats({ canPayments = false, canShops = false, canA
         </section>
       )}
       {s.by_area.length > 0 && (
-        <section className="card grid gap-2">
-          <b>{t('المحلات حسب المنطقة')}</b>
-          {s.by_area.map((a) => <div key={a.area} className="between"><span>{a.area}</span><b className="num">{n(a.n)}</b></div>)}
-        </section>
+        <AdminHomeReport id="admin-areas" title={t('المحلات حسب المنطقة')}>
+          <div className="grid gap-2">{s.by_area.map((a) => <div key={a.area} className="between"><span>{a.area}</span><b className="num">{n(a.n)}</b></div>)}</div>
+        </AdminHomeReport>
       )}
-      <AdminActivity a={activity} />
-      <AdminSignupSources from={range[0]} to={range[1]} />
-      <AdminVisits from={range[0]} to={range[1]} data={visits} />
-      <AdminInstalls from={range[0]} to={range[1]} counts={installs} />
-      <AdminOtpUsage from={range[0]} to={range[1]} />
+      <AdminHomeReport id="admin-activity" title={t('النشاط والرجوع')}><AdminActivity a={activity} /></AdminHomeReport>
+      <AdminHomeReport id="admin-signups" title={t('المحلات الجديدة جت منين')}><AdminSignupSources from={range[0]} to={range[1]} /></AdminHomeReport>
+      <AdminHomeReport id="admin-visits" title={t('زيارات الموقع')}><AdminVisits from={range[0]} to={range[1]} data={visits} /></AdminHomeReport>
+      <AdminHomeReport id="admin-installs" title={t('تحميل التطبيق')}><AdminInstalls from={range[0]} to={range[1]} counts={installs} /></AdminHomeReport>
+      <AdminHomeReport id="admin-codes" title={t('أكواد التحقق')}><AdminOtpUsage from={range[0]} to={range[1]} /></AdminHomeReport>
     </section>
   );
 }

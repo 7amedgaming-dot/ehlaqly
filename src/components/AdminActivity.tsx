@@ -1,6 +1,7 @@
 'use client';
 // Booking Rules V4 3.3 and 3.4: active customers and barbers, quiet shops, retention and the way to a first booking (admin_activity).
 // The records start on `since`; what they cannot answer comes back null and is shown as «غير متاح», never as 0.
+import { ReportWait } from '@/components/AdminHomeReport';
 import { useT } from '@/lib/prefs-context';
 import { uiLocale } from '@/lib/i18n';
 
@@ -23,9 +24,8 @@ export default function AdminActivity({ a }: { a: Activity | null | undefined })
   const row = (label: string, value: string) => <li key={label} className="between"><span>{label}</span><b className="num" style={{ whiteSpace: 'nowrap' }}>{value}</b></li>;
 
   return (
-    <section id="admin-activity" className="card grid gap-3" aria-label={t('النشاط والرجوع')}>
-      <b>{t('النشاط والرجوع')}</b>
-      {!a ? <p className="muted small" role="status">{a === null ? t('الأرقام مش متاحة دلوقتي.') : t('بنحسب الأرقام...')}</p> : <>
+    <div className="grid gap-3">
+      {!a ? <ReportWait failed={a === null} /> : <>
         <small className="muted">{a.since
           ? t('بنسجّل أيام الاستخدام من {day}. اللي قبل كده غير متاح، والأسبوع والشهر بيكملوا مع الوقت.', { day: new Date(`${a.since}T12:00:00Z`).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'long', year: 'numeric' }) })
           : t('لسه مفيش أيام استخدام مسجّلة.')}</small>
@@ -59,6 +59,6 @@ export default function AdminActivity({ a }: { a: Activity | null | undefined })
           </ul></div>}
         <ul className="grid gap-2">{row(t('حلقوا في الفترة ورجعوا حجزوا تاني'), share(a.rebook.back, a.rebook.of))}</ul>
       </>}
-    </section>
+    </div>
   );
 }

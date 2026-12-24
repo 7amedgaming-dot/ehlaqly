@@ -1247,6 +1247,7 @@ export const EN: Record<string, string> = {
   'أعداد بس، من غير أسماء.': 'Counts only, no names.',
   'آخر 5 دقايق كاملة، لحد {time}.': 'The last full 5 minutes, until {time}.',
   'أجهزة احلقلي كان مفتوح قدامها في آخر 5 دقايق كاملة. الجهاز بيتعد مرة، من غير اسم أو رقم. فريق الأدمن مش محسوب، وأجهزة الاختبار محسوبة.': 'Devices with Ehlaqly on the screen in the last full 5 minutes. Each device counts once, with no name or number. The admin team is left out; test devices are counted.',
+  'مفيش محلات جديدة في الفترة دي.': 'No new shops in this period.',
   'آخر تحديث: {time}': 'Last updated: {time}',
   'الأرقام دي بتحسب إيه؟': 'What do these numbers count?',
   'الأيام بتوقيت القاهرة. حسابات ومحلات الاختبار مش محسوبة، إلا لو مكتوب غير كده.': 'Days are in Cairo time. Test accounts and test shops are left out unless it says otherwise.',
