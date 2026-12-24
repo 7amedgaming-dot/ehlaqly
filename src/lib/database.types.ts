@@ -8241,12 +8241,21 @@ export type Database = {
         Args: { p_id: string; p_name: string; p_perms: string[] }
         Returns: string
       }
+      admin_shop_freeze_lift: { Args: { p_exempt?: boolean; p_reason: string; p_shop: string }; Returns: undefined }
       admin_shop_rule_exempt: { Args: { p_reason?: string; p_shop: string }; Returns: undefined }
       admin_shop_rules: { Args: { p_rules?: Json }; Returns: Json }
       admin_shop_rules_save: { Args: { p_rules: Json }; Returns: undefined }
+      admin_shop_rules_switch: { Args: { p_on: boolean }; Returns: undefined }
+      shop_freeze_appeal: { Args: { p_shop: string; p_text: string }; Returns: undefined }
+      shop_freeze_by_owner: { Args: { p_shop: string }; Returns: boolean }
+      shop_freeze_end: { Args: { p_by: string; p_how: string; p_note: string; p_shop: string }; Returns: boolean }
+      shop_freeze_lift: { Args: { p_shop: string }; Returns: undefined }
+      shop_frozen: { Args: { p_shop: string }; Returns: boolean }
       shop_rules: { Args: Record<PropertyKey, never>; Returns: Json }
       shop_rules_check: { Args: { p_rules: Json }; Returns: Json }
       shop_rules_eval: { Args: { p_rules: Json }; Returns: { evidence: Json; freeze: boolean; kind: string; shop_id: string }[] }
+      shop_rules_enforce: { Args: Record<PropertyKey, never>; Returns: undefined }
+      shop_rules_on: { Args: Record<PropertyKey, never>; Returns: boolean }
       shop_rules_tick: { Args: Record<PropertyKey, never>; Returns: number }
       admin_sales_stats: { Args: { p_days?: number }; Returns: Json }
       admin_schedule_featured: {
