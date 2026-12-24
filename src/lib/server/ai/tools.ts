@@ -35,6 +35,15 @@ async function rpc<T = J>(c: Ctx, fn: string, args: J = {}): Promise<T> {
 const obj = (x: unknown): J => (x && typeof x === 'object' && !Array.isArray(x) ? (x as J) : {});
 const list = (x: unknown): J[] => (Array.isArray(x) ? (x as J[]) : []);
 const pick = (x: unknown, keys: string[]): J => Object.fromEntries(keys.filter((k) => obj(x)[k] != null).map((k) => [k, obj(x)[k]]));
+/** admin_stats under names that say what each number is: the model read «expected» as a commission and «rejected» as refusals only. */
+const STATS: Record<string, string> = {
+  shops_new: 'new_shops', customers_new: 'new_customers', bookings: 'app_bookings', accepted: 'app_bookings_accepted',
+  rejected: 'app_bookings_refused_or_expired_without_reply', finished: 'haircuts_finished_app_and_walk_in', no_shows: 'no_shows_app_and_walk_in',
+  platform_collected_egp: 'subscriptions_paid_to_ehlaqly_egp', platform_expected_egp: 'subscription_invoices_not_paid_yet_egp',
+  shop_sales_egp: 'shops_own_sales_egp_not_ehlaqly_income', shops_live: 'shops_live_now', shops_paying: 'shops_on_paid_plan_now',
+  shops_trial: 'shops_in_free_period_now', shops_pending: 'shops_waiting_approval_now', payments_waiting: 'payments_waiting_confirmation_now',
+};
+const stats = (x: unknown): J => Object.fromEntries(Object.entries(STATS).filter(([k]) => obj(x)[k] != null).map(([k, name]) => [name, obj(x)[k]]));
 const text = (x: unknown, max = 80) => String(x ?? '').trim().slice(0, max);
 const n = (x: unknown) => Number(x ?? 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const egp = (x: unknown) => `${n(x)} ج`;
@@ -66,13 +75,12 @@ const TOOLS: Record<string, Tool> = {
   /* ---------------------------------------------------------------- admin */
   get_dashboard_summary: {
     roles: ['admin'], perm: 'stats', params: PERIOD,
-    about: 'أرقام المنصة في فترة: محلات وزباين جداد، حجوزات، اشتراكات محصّلة، ومقارنة بالفترة اللي قبلها بنفس الطول (previous).',
+    about: 'أرقام المنصة في فترة: محلات وزباين جداد، حجوزات، اشتراكات محصّلة، ومقارنة بالفترة اللي قبلها بنفس الطول (previous). مفيهوش المحلات جت منين (get_signup_sources) ولا تفصيل المرفوض واللي وقته خلص (get_bookings_report).',
     async run(c, a) {
       const p = period(c, a);
-      const keys = ['shops_new', 'customers_new', 'bookings', 'accepted', 'rejected', 'finished', 'no_shows', 'platform_collected_egp', 'platform_expected_egp', 'shop_sales_egp'];
       const d = await rpc(c, 'admin_stats', p);
       return {
-        data: { ...pick(d, [...keys, 'shops_live', 'shops_paying', 'shops_trial', 'shops_pending', 'payments_waiting']), previous: pick(d.previous, keys) },
+        data: { ...stats(d), previous: stats(d.previous) },
         card: { title: 'أداء المنصة', period: span(p), rows: [['محلات جديدة', n(d.shops_new)], ['زباين جداد', n(d.customers_new)], ['حجوزات', n(d.bookings)], ['اشتراكات محصّلة', egp(d.platform_collected_egp)]] },
         links: [{ label: 'لوحة المعلومات', href: '/admin#home' }],
       };
@@ -114,14 +122,26 @@ const TOOLS: Record<string, Tool> = {
   },
   get_download_report: {
     roles: ['admin'], perm: 'stats', params: PERIOD,
-    about: 'ضغطات زرار جوجل بلاي وتحميل APK وتثبيت PWA من موقعنا (مش أرقام Google Play نفسها)، ومصادر المحلات اللي سجلت حسب الحملة.',
+    about: 'ضغطات زرار جوجل بلاي وتحميل APK وتثبيت PWA من موقعنا (مش أرقام Google Play نفسها).',
     async run(c, a) {
       const p = period(c, a);
-      const [i, s] = await Promise.all([rpc(c, 'admin_install_counts', p), rpc<unknown>(c, 'admin_signup_sources', p)]);
+      const i = await rpc(c, 'admin_install_counts', p);
       const sum = (k: string) => list(i.rows).filter((x) => x.kind === k).reduce((t, x) => t + Number(x.n ?? 0), 0);
       return {
-        data: { counted_since: i.since, installs: i.rows, shop_sources: list(s).slice(0, 15) },
+        data: { counted_since: i.since, installs: i.rows },
         card: { title: 'التحميلات من موقعنا', period: span(p), rows: [['فتح صفحة جوجل بلاي', n(sum('play_open'))], ['تحميل APK', n(sum('apk_download'))], ['تثبيت PWA', n(sum('pwa_installed'))]] },
+      };
+    },
+  },
+  get_signup_sources: {
+    roles: ['admin'], perm: 'stats', params: PERIOD,
+    about: 'المحلات الجديدة جت منين: عدد المحلات من كل مصدر أو حملة إعلانية. باقة المحل أو الفترة المجانية مش مصدر.',
+    async run(c, a) {
+      const p = period(c, a), rows = list(await rpc<unknown>(c, 'admin_signup_sources', p));
+      const sum = (known: boolean) => rows.filter((x) => !!(x.source || x.campaign) === known).reduce((t, x) => t + Number(x.shops ?? 0), 0);
+      return {
+        data: { shops_with_known_source: sum(true), shops_with_no_recorded_source: sum(false), sources: rows.filter((x) => x.source || x.campaign).slice(0, 15) },
+        card: { title: 'المحلات جت منين', period: span(p), rows: [['مصدرها متسجل', n(sum(true))], ['مصدرها مش متسجل', n(sum(false))]] },
       };
     },
   },

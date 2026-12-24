@@ -98,6 +98,7 @@ describe('conversation', () => {
   });
   it('reads the suggested questions only from the last line', () => {
     expect(splitFollowups('رد\n**اقتراحات:** أ؟ | ب؟')).toEqual({ reply: 'رد', followups: ['أ؟', 'ب؟'] });
+    expect(splitFollowups('**مهم:** رد\nاقتراحات: سؤال قصير | ب؟')).toEqual({ reply: 'مهم: رد', followups: ['ب؟'] });
     expect(splitFollowups('عندي اقتراحات: كتير\nوبعدين').followups).toEqual([]);
   });
 });
@@ -131,6 +132,16 @@ describe('tools', () => {
     await expect(runTool(ctx('barber', () => ({ ...o, owner: false })), 'add_expense', '{"category":"كهرباء","amount":500}')).rejects.toThrow('صاحب المحل');
     await expect(runTool(ctx('barber', () => o), 'add_expense', '{"category":"كهرباء","amount":-5}')).rejects.toThrow('المبلغ');
     await expect(runTool(ctx('barber', () => o), 'add_expense', '{"category":"سفر","amount":5}')).rejects.toThrow('الأنواع: إيجار');
+  });
+  it('names the platform numbers so they cannot be read as a commission or as refusals only', async () => {
+    const { data } = await runTool(ctx('admin', () => ({ platform_expected_egp: 250, rejected: 16, secret: 1, previous: { rejected: 2 } }), { perms: ['stats'] }), 'get_dashboard_summary', '{}');
+    expect(data).toEqual({ subscription_invoices_not_paid_yet_egp: 250, app_bookings_refused_or_expired_without_reply: 16, previous: { app_bookings_refused_or_expired_without_reply: 2 } });
+  });
+  it('says when the source of new shops was not recorded', async () => {
+    const rows = [{ source: null, campaign: null, shops: 147 }, { source: 'fb', campaign: 'dec', shops: 3 }];
+    const { data, card } = await runTool(ctx('admin', () => rows, { perms: ['stats'] }), 'get_signup_sources', '{}');
+    expect(data).toEqual({ shops_with_known_source: 3, shops_with_no_recorded_source: 147, sources: [rows[1]] });
+    expect(card?.rows).toEqual([['مصدرها متسجل', '3'], ['مصدرها مش متسجل', '147']]);
   });
   it('uses the location only when the person set one', async () => {
     await runTool(ctx('customer', () => ({ shops: [] })), 'search_nearby_shops', '{}');
