@@ -19,7 +19,7 @@ Status words: **works** (code and tests exist), **partial**, **missing**, **to c
 | ID | Requirement | Status | Evidence or gap |
 |---|---|---|---|
 | 1.1 | Manual accept on Basic, manual or automatic above; System has no marketplace | works | `shops.auto_accept`, `shop_listed`; R5.4–R5.6 |
-| 1.2 | 10 minutes to answer, then expiry and a notice | works | `requests_tick`; R10.7 |
+| 1.2 | 10 minutes to answer (one reminder to the owner after 5), then expiry and a notice | works | `requests_tick` (`20261224032931_request_reminder.sql`); R10.7 |
 | 1.3 | Reject without a reason; cancelling an accepted booking needs one | works | `shop_respond`, `shop_queue_cancel`; R10.8, R10.10. `shop_remove` still cancels a queued customer with no reason |
 | 1.4 | Another time needs the customer's yes; customer cancels before service | works | `customer_answer_proposal`, `cancel` |
 | 1.5 | 10 minutes of grace, then wait, cancel or move | works | `expire_grace`. Fixed here: two missed calls could cancel an appointment before its time plus the grace |
