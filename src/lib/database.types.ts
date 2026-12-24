@@ -1028,6 +1028,32 @@ export type Database = {
           },
         ]
       }
+      admin_prefs: {
+        Row: {
+          kpi_layout: Json
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          kpi_layout: Json
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          kpi_layout?: Json
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_prefs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       activity_days: {
         Row: {
           day: string
@@ -7940,6 +7966,8 @@ export type Database = {
         Returns: undefined
       }
       admin_install_counts: { Args: { p_from: string; p_to: string }; Returns: Json }
+      admin_kpi_layout: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_kpi_layout_save: { Args: { p_layout: Json }; Returns: undefined }
       admin_lead_note_add: { Args: { p_body: string; p_kind: string; p_lead: string; p_next?: string; p_outcome: string }; Returns: string }
       admin_lead_notes: { Args: { p_lead: string }; Returns: Json }
       admin_leads: { Args: { p_due?: boolean; p_owner?: string; p_q?: string; p_stage?: string }; Returns: Json }
