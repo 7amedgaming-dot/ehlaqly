@@ -11,7 +11,7 @@ import { dbDown } from '@/lib/server/db-down';
  * Same answer for a wrong number and a wrong password, so numbers can't be probed.
  */
 export const dynamic = 'force-dynamic';
-const WRONG = 'الرقم أو كلمة السر مش مظبوطين.';
+const WRONG = 'الرقم أو كلمة السر مش مظبوطين. لو أول مرة تدخل، اعمل حساب جديد الأول.';
 
 export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as { phone?: string; email?: string; password?: string };
