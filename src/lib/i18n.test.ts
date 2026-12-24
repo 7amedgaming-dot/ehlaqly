@@ -4,11 +4,11 @@ import { englishReady, loadEnglish, translate } from './i18n';
 describe('English dictionary on demand (refactor PR 9)', () => {
   it('stays Arabic until loaded, then translates', async () => {
     expect(englishReady()).toBe(false);
-    expect(translate('en', 'تفعيل الموقع')).toBe('تفعيل الموقع');
+    expect(translate('en', 'تشغيل الموقع')).toBe('تشغيل الموقع');
     await loadEnglish();
     expect(englishReady()).toBe(true);
-    expect(translate('en', 'تفعيل الموقع')).not.toBe('تفعيل الموقع');
-    expect(translate('ar', 'تفعيل الموقع')).toBe('تفعيل الموقع');
+    expect(translate('en', 'تشغيل الموقع')).not.toBe('تشغيل الموقع');
+    expect(translate('ar', 'تشغيل الموقع')).toBe('تشغيل الموقع');
   });
 
   it('is not imported statically by i18n.ts', async () => {

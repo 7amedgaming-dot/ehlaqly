@@ -6,18 +6,18 @@
  * - No location = no distances. An area picked by hand = distances are approximate.
  */
 export type LocationSource = 'gps' | 'area' | 'map';
-type GpsFail = 'unsupported' | 'denied' | 'timeout' | 'unavailable' | 'low_accuracy';
-type GpsResult = { ok: true; lat: number; lng: number; accuracy: number } | { ok: false; reason: GpsFail; accuracy?: number };
+export type GpsFail = 'unsupported' | 'denied' | 'timeout' | 'unavailable' | 'low_accuracy';
+export type GpsResult = { ok: true; lat: number; lng: number; accuracy: number } | { ok: false; reason: GpsFail; accuracy?: number };
 
 export const LOW_ACCURACY_M = 1000;
 const GPS_TIMEOUT_MS = 12000;
 
-type Geo = Pick<Geolocation, 'getCurrentPosition'>;
+export type Geo = Pick<Geolocation, 'getCurrentPosition'>;
 
 /** Ask the device once. Resolves, never throws. */
 export function locate(geo: Geo | undefined = typeof navigator !== 'undefined' ? navigator.geolocation : undefined,
                        timeoutMs = GPS_TIMEOUT_MS,
-                       options: { accuracyLimit?: number; maximumAge?: number } = {}): Promise<GpsResult> {
+                       options: { accuracyLimit?: number; maximumAge?: number; highAccuracy?: boolean } = {}): Promise<GpsResult> {
   if (!geo) return Promise.resolve({ ok: false, reason: 'unsupported' });
   return new Promise((resolve) => {
     let done = false;
@@ -33,7 +33,7 @@ export function locate(geo: Geo | undefined = typeof navigator !== 'undefined' ?
       }, (e) => {
         clearTimeout(timer);
         finish({ ok: false, reason: e.code === 1 ? 'denied' : e.code === 3 ? 'timeout' : 'unavailable' });
-      }, { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: options.maximumAge ?? 60_000 });
+      }, { enableHighAccuracy: options.highAccuracy ?? true, timeout: timeoutMs, maximumAge: options.maximumAge ?? 60_000 });
     } catch {
       clearTimeout(timer);
       finish({ ok: false, reason: 'unavailable' });
