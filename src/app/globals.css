@@ -2056,7 +2056,7 @@ html[dir] .account-disclosure[open] > .account-row .account-arrow { transform: r
 /* the barber's tab bar is taller: its labels can take two lines */
 @media (max-width: 767px) { body:has(.desk-nav) .ai-fab { bottom: calc(130px + env(safe-area-inset-bottom, 0px)); } }
 /* a page with its own bar above the tabs keeps its buttons free */
-body:has(.book-sticky) .ai-fab, body:has(.save-bar) .ai-fab { bottom: calc(160px + env(safe-area-inset-bottom, 0px)); }
+body:has(.save-bar) .ai-fab { bottom: calc(160px + env(safe-area-inset-bottom, 0px)); }
 .ai-sheet { width: min(560px, 100%); height: min(760px, 92dvh); display: flex; flex-direction: column; gap: 10px; padding: 14px 14px calc(12px + env(safe-area-inset-bottom, 0px));
   background: color-mix(in srgb, var(--bg) 96%, transparent); -webkit-backdrop-filter: saturate(1.6) blur(22px); backdrop-filter: saturate(1.6) blur(22px);
   border: 1px solid var(--line); border-radius: 24px 24px 0 0; box-shadow: var(--sh-3); }

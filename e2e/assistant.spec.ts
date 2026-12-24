@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext } from '@playwright/test';
-import { openFixture, useFixture } from './fixtures';
+import { ID, openFixture, useFixture } from './fixtures';
 import { adminReplies } from './admin-fixtures';
 
 // Ehlaqly AI: the button, the chat, the live numbers beside the answer, and a change that waits for a press. The model is a fake reply.
@@ -66,7 +66,12 @@ test('an expense is saved only after «سجّل», and only once', async ({ cont
     actions: [{ kind: 'expense', shop: 'shop-1', category: 'power', categoryName: 'كهرباء', amount: 500, note: '' }] } }));
   await page.setViewportSize({ width: 390, height: 800 });
   await openFixture(page, '/bookings');
-  await page.getByRole('button', { name: 'اسأل حمادة' }).click();
+  await expect(page.getByRole('heading', { name: 'حجوزاتي' }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'اسأل حمادة' })).toHaveCount(0);   // he floats only in the account
+  await page.getByRole('link', { name: 'حسابي' }).click();
+  await page.getByRole('button', { name: 'محتاج مساعدة؟' }).click();
+  if (process.env.SHOTS) await page.waitForTimeout(900).then(() => page.screenshot({ path: `${process.env.SHOTS}/account-customer.png` }));
+  await page.locator('.help-panel').getByRole('button', { name: 'اسأل حمادة' }).click();
   await page.getByRole('textbox', { name: 'اكتب سؤالك...' }).fill('سجل مصروف كهرباء 500 جنيه');
   await page.getByRole('button', { name: 'ابعت', exact: true }).click();
   const card = page.getByRole('group', { name: 'تسجيل مصروف' });
@@ -77,4 +82,41 @@ test('an expense is saved only after «سجّل», and only once', async ({ cont
   await expect(card.getByText('اتسجل.')).toBeVisible();
   expect(saved).toEqual([{ p_shop: 'shop-1', p_category: 'power', p_amount: 500, p_note: '' }]);
   await expect(card.getByRole('button', { name: 'سجّل' })).toHaveCount(0);
+  // the conversation is still there after closing and opening from the floating button
+  await page.keyboard.press('Escape');
+  await page.locator('.ai-fab').click();
+  await expect(page.getByText('راجع المصروف وأكد.')).toBeVisible();
+});
+
+test('the barber finds him under «المزيد» only', async ({ context, page }) => {
+  await useFixture(context, 'barber', (name, route) => {
+    const replies: Record<string, unknown> = {
+      app_flags: { ai_barber: { on: true } },
+      my_shops: [{ id: ID, slug: 'fixture', name: 'صالون الاختبار', is_verified: true, is_open: true, owner: true, state: 'active',
+        plan: 'pro', tier: 2, mode: 'system', plan_name: 'pro', used: 1, limit: 2000 }],
+      shop_entitlements: { features: ['pos', 'queue', 'requests', 'reports'] }, shop_my_access: { role: 'owner', perms: ['pos', 'queue', 'shift'] },
+      shop_state: { chairs: [], queue: [] }, shop_dashboard: { bookings: 1, served: 0, sales: { total: 0 } },
+    };
+    return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openFixture(page, '/barber');
+  const more = page.locator('.desk-nav').getByRole('button', { name: 'المزيد' });
+  await expect(more).toBeVisible();
+  await expect(page.locator('.ai-fab')).toHaveCount(0);
+  await more.click();
+  await expect(page.locator('.ai-fab')).toBeVisible();
+  if (process.env.SHOTS) await page.waitForTimeout(900).then(() => page.screenshot({ path: `${process.env.SHOTS}/more-barber.png` }));
+  await page.locator('.ai-fab').click();
+  await expect(page.getByRole('dialog', { name: 'حمادة' })).toBeVisible();
+});
+
+test('the admin finds him in the settings and on every admin section', async ({ context, page }) => {
+  await useAdmin(context, on);
+  await openFixture(page, '/settings');
+  await expect(page.locator('.ai-fab')).toBeVisible();
+  for (const section of ['home', 'security']) {
+    await openFixture(page, `/admin#${section}`);
+    await expect(page.locator('.ai-fab')).toBeVisible();
+  }
 });

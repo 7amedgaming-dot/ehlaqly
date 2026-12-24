@@ -3,7 +3,10 @@ import Link from 'next/link';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { call, sbAvailable } from '@/lib/sb';
 import { SOCIAL } from '@/lib/support';
-import { useT } from '@/lib/prefs-context';
+import { aiFlag, ASK_EVENT } from '@/lib/ai';
+import { usePrefs } from '@/lib/prefs-context';
+import { useOptionalSession } from '@/lib/session';
+import Hamada from '@/components/Hamada';
 import Icon from '@/components/Icon';
 import ContactIconLink from './ContactIconLink';
 import SupportLinks from './SupportLinks';
@@ -15,10 +18,13 @@ import { AccountDisclosure, AccountRow, AccountSection } from './AccountMenu';
  * «تابعنا»: احلقلي's Facebook and Instagram pages, at the bottom of the account screens, with a small
  * «محتاج مساعدة؟» button next to it (master plan R8.9). It opens an in-app list: WhatsApp, e-mail and
  * support tickets, the guide (`guide`, or «عن احلقلي» when the screen has none),
- * and the how-to videos the admin set («فيديوهات الشرح»). The owner retired the support bot on 2026-12-13.
+ * and the how-to videos the admin set («فيديوهات الشرح»). The owner retired the fixed-answer support bot on
+ * 2026-12-13; «اسأل حمادة» is the real assistant, there when its switch is on.
  */
 export default function FollowUs({ guide, account = false }: { account?: boolean; guide?: ReactNode }) {
-  const t = useT();
+  const { ai, t } = usePrefs();
+  const role = useOptionalSession()?.me.role;
+  const hamada = account && !!role && role !== 'admin' && !!ai?.includes(aiFlag(role));
   const [help, setHelp] = useState(false);
   const [tickets, setTickets] = useState(false);
   const panel = useId();
@@ -34,6 +40,9 @@ export default function FollowUs({ guide, account = false }: { account?: boolean
   );
   const helpPanel = help && (
     <div id={panel} className="help-panel grid gap-2" role="region" aria-label={t('محتاج مساعدة؟')}>
+      {hamada && <button type="button" className="between link-row" onClick={() => window.dispatchEvent(new Event(ASK_EVENT))}>
+        <span className="row"><Hamada role={role} size={34} />{t('اسأل حمادة')}</span><Icon name="chevron" size={18} />
+      </button>}
       <span className="small muted">{t('تواصل مع فريق دعم احلقلي أو افتح طلب دعم.')}</span>
       <SupportLinks />
       <button type="button" className="between link-row" aria-expanded={tickets} onClick={() => setTickets(!tickets)}>
