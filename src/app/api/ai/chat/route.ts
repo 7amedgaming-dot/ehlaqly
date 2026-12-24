@@ -2,11 +2,11 @@ import { aiFlag, type AiReply, type AiRole, type AiTurn } from '@/lib/ai';
 import { userClient } from '@/app/api/booking-chat/user';
 import { requestUser } from '@/lib/server/accounts';
 import { allow } from '@/lib/server/otp';
-import { ask, withoutModel } from '@/lib/server/ai/chat';
+import { ask, redact, withoutModel } from '@/lib/server/ai/chat';
 import type { Ctx } from '@/lib/server/ai/tools';
 
 /**
- * Ehlaqly AI. { role, shop?, page?, place?, messages } → AiReply.
+ * Ehlaqly AI. { role, shop?, chat?, page?, place?, messages } → AiReply + the id of the saved chat.
  * The role the browser asks for is only a request: the database says who the caller is, and every tool runs with
  * their own sign-in. Off until the admin turns on the role's switch (ai_admin, ai_barber, ai_customer).
  */
@@ -17,6 +17,7 @@ const ROLES: AiRole[] = ['admin', 'barber', 'customer'];
 const PER_DAY: Record<AiRole, number> = { admin: 100, barber: 30, customer: 15 };
 /** Questions a day for the whole site: the free quota is shared by everyone. */
 const siteDaily = () => Number(process.env.AI_GLOBAL_DAILY) || 300;
+const UUID = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const BUSY = 'حمادة مشغول دلوقتي. جرّب كمان شوية.';
 const no = (error: string, status: number) => Response.json({ error }, { status });
 
@@ -30,7 +31,7 @@ function readTurns(x: unknown): AiTurn[] | null {
 }
 
 export async function POST(req: Request) {
-  const body = (await req.json().catch(() => ({}))) as { role?: AiRole; shop?: string; page?: string; place?: { lat?: number; lng?: number }; messages?: unknown };
+  const body = (await req.json().catch(() => ({}))) as { role?: AiRole; shop?: string; chat?: unknown; page?: string; place?: { lat?: number; lng?: number }; messages?: unknown };
   const role = body?.role, turns = readTurns(body?.messages);
   if (!role || !ROLES.includes(role) || !turns) return no('اكتب سؤالك الأول.', 400);
 
@@ -72,5 +73,10 @@ export async function POST(req: Request) {
   const reply = answer ?? (await withoutModel(c, turns.at(-1)!.content));
   if (!reply) return no(BUSY, 503);
   const { reply: text, cards, links, actions, followups } = reply;
-  return Response.json({ reply: text, cards, links, actions, followups } satisfies AiReply, { headers: { 'Cache-Control': 'no-store' } });
+  // saved without the phone numbers and cards we strip, and without the button that changes data: an old chat must not offer it again
+  const from = typeof body.chat === 'string' && UUID.test(body.chat) ? body.chat : null;
+  const saved = await db.rpc('ai_chat_save', { p_chat: from, p_role: role, p_shop: shop?.id ?? null, p_question: redact(turns.at(-1)!.content),
+    p_answer: { reply: text, cards, links, actions: [], followups } satisfies AiReply });
+  if (saved.error) console.error('ai chat not saved', saved.error.code);
+  return Response.json({ reply: text, cards, links, actions, followups, chat: (saved.data as string | null) ?? from } satisfies AiReply & { chat: string | null }, { headers: { 'Cache-Control': 'no-store' } });
 }

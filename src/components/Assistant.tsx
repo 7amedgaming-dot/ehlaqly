@@ -3,12 +3,15 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Hamada from '@/components/Hamada';
 import Icon from '@/components/Icon';
+import { askConfirm } from '@/components/Dialogs';
 import { usePrefs } from '@/lib/prefs-context';
 import { useSession } from '@/lib/session';
 import { call, sb } from '@/lib/sb';
-import { aiFlag, ASK_EVENT, type AiAction, type AiReply, type AiRole } from '@/lib/ai';
+import { aiFlag, ASK_EVENT, type AiAction, type AiLine, type AiReply, type AiRole } from '@/lib/ai';
 
-type Line = { role: 'user' | 'assistant'; content: string; more?: AiReply };
+/** What is on the screen, and the saved chat it belongs to (null until the first answer). */
+type Talk = { id: string | null; lines: AiLine[] };
+const EMPTY: Talk = { id: null, lines: [] };
 
 const HELLO: Record<AiRole, string> = {
   admin: 'هساعدك تدير احلقلي وتفهم أرقامه. اسألني عن أي رقم أو قرار.',
@@ -27,7 +30,7 @@ const TRY: Record<AiRole, string[]> = {
 export default function Assistant({ role, shop, button = true }: { role: AiRole; shop?: string; button?: boolean }) {
   const { ai, t } = usePrefs();
   const [open, setOpen] = useState(false);
-  const [lines, setLines] = useState<Line[]>([]);   // shortcut: lives until the page is reloaded, saved history needs its own table
+  const [talk, setTalk] = useState(EMPTY);
   useEffect(() => {
     const show = () => setOpen(true);
     window.addEventListener(ASK_EVENT, show);
@@ -36,13 +39,13 @@ export default function Assistant({ role, shop, button = true }: { role: AiRole;
   if (!ai?.includes(aiFlag(role))) return null;
   return <>
     {button && <button type="button" className="ai-fab" onClick={() => setOpen(true)} aria-label={t('اسأل حمادة')} title={t('اسأل حمادة')}><Hamada role={role} size={58} /></button>}
-    {open && <Chat role={role} shop={shop} lines={lines} setLines={setLines} onClose={() => setOpen(false)} />}
+    {open && <Chat role={role} shop={shop} talk={talk} setTalk={setTalk} onClose={() => setOpen(false)} />}
   </>;
 }
 
-function Chat({ role, shop, lines, setLines, onClose }: {
-  role: AiRole; shop?: string; lines: Line[]; setLines: React.Dispatch<React.SetStateAction<Line[]>>; onClose: () => void;
-}) {
+function Chat({ role, shop, talk, setTalk, onClose }: { role: AiRole; shop?: string; talk: Talk; setTalk: (t: Talk) => void; onClose: () => void }) {
+  const { id, lines } = talk;
+  const [past, setPast] = useState(false);
   const { t } = usePrefs();
   const { location, locationSet } = useSession();
   const [draft, setDraft] = useState('');
@@ -60,8 +63,8 @@ function Chat({ role, shop, lines, setLines, onClose }: {
   const send = async (question: string) => {
     const q = question.trim();
     if (!q || busy) return;
-    const next: Line[] = [...lines, { role: 'user', content: q }];
-    setLines(next); setDraft(''); setErr(null); setBusy(true);
+    const next: AiLine[] = [...lines, { role: 'user', content: q }];
+    setTalk({ id, lines: next }); setDraft(''); setErr(null); setBusy(true);
     const ctl = new AbortController(); stop.current = ctl;
     try {
       const { data } = await sb().auth.getSession();
@@ -69,17 +72,17 @@ function Chat({ role, shop, lines, setLines, onClose }: {
         method: 'POST', signal: ctl.signal,
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token ?? ''}` },
         body: JSON.stringify({
-          role, shop, page: window.location.pathname + window.location.hash,
+          role, shop, chat: id, page: window.location.pathname + window.location.hash,
           place: role === 'customer' && locationSet && location ? { lat: location.lat, lng: location.lng } : undefined,
           messages: next.slice(-8).map(({ role: who, content }) => ({ role: who, content })),
         }),
       });
-      const j = (await r.json().catch(() => ({}))) as Partial<AiReply> & { error?: string };
+      const j = (await r.json().catch(() => ({}))) as Partial<AiReply> & { error?: string; chat?: string | null };
       if (!r.ok || !j.reply) throw new Error(j.error || t('مقدرناش نكمل دلوقتي. جرّب تاني.'));
-      setLines([...next, { role: 'assistant', content: j.reply, more: j as AiReply }]);
+      setTalk({ id: j.chat ?? null, lines: [...next, { role: 'assistant', content: j.reply, more: j as AiReply }] });
     } catch (e) {
       if (ctl.signal.aborted) return;
-      setLines(lines); setDraft(q);   // the question goes back to the box, ready to send again
+      setTalk({ id, lines }); setDraft(q);   // the question goes back to the box, ready to send again
       setErr(e instanceof TypeError ? t('النت فاصل أو ضعيف. اتأكد من الاتصال وجرّب تاني.') : t((e as Error).message));
     } finally { if (stop.current === ctl) setBusy(false); }
   };
@@ -93,9 +96,11 @@ function Chat({ role, shop, lines, setLines, onClose }: {
         <header className="ai-head">
           <span className="ai-mark"><Hamada role={role} mood={busy ? 'thinking' : 'idle'} size={46} /></span>
           <span className="ai-title"><b>{t('حمادة')}</b><span className="muted small">{t('مساعدك الذكي من احلقلي')}</span></span>
-          {lines.length > 0 && <button type="button" className="btn sm ghost" disabled={busy} onClick={() => { setLines([]); setErr(null); }} aria-label={t('محادثة جديدة')} title={t('محادثة جديدة')}><Icon name="plus" size={18} /></button>}
+          <button type="button" className="btn sm ghost" disabled={busy} aria-pressed={past} onClick={() => setPast(!past)} aria-label={t('المحادثات السابقة')} title={t('المحادثات السابقة')}><Icon name="clock" size={18} /></button>
+          {lines.length > 0 && <button type="button" className="btn sm ghost" disabled={busy} onClick={() => { setTalk(EMPTY); setErr(null); setPast(false); }} aria-label={t('محادثة جديدة')} title={t('محادثة جديدة')}><Icon name="plus" size={18} /></button>}
           <button type="button" data-close className="btn sm ghost" onClick={onClose} aria-label={t('إغلاق')}><Icon name="x" size={18} /></button>
         </header>
+        {past ? <Past role={role} shop={shop} current={id} onOpen={(x) => { setTalk(x); setErr(null); setPast(false); }} onGone={() => setTalk(EMPTY)} /> : <>
         <div className="ai-log" ref={box} role="log" aria-live="polite" aria-label={t('المحادثة')}>
           {!lines.length && <div className="ai-hello"><Hamada role={role} mood="hello" bust size={190} /><b>{t('أهلاً بيك، أنا حمادة')}</b><p className="muted">{t(HELLO[role])}</p></div>}
           {lines.map((l, i) => l.role === 'user'
@@ -110,9 +115,44 @@ function Chat({ role, shop, lines, setLines, onClose }: {
           <button className="btn" disabled={busy || !draft.trim()}>{t('ابعت')}</button>
         </form>
         <p className="muted ai-note">{t('الرد من موديل ذكاء اصطناعي خارجي وممكن يغلط. متكتبش كلمات سر أو أرقام كروت.')}</p>
+        </>}
       </section>
     </div>
   );
+}
+
+/** The person's own saved chats: open one to carry on, or delete it for good. */
+function Past({ role, shop, current, onOpen, onGone }: { role: AiRole; shop?: string; current: string | null; onOpen: (t: Talk) => void; onGone: () => void }) {
+  const { t, prefs } = usePrefs();
+  const [chats, setChats] = useState<{ id: string; title: string; at: string }[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let live = true;
+    call<NonNullable<typeof chats>>('ai_chats_mine', { p_role: role, p_shop: shop ?? null }).then((x) => { if (live) setChats(x); }, (e: Error) => { if (live) setErr(e.message); });
+    return () => { live = false; };
+  }, [role, shop]);
+  const run = async (work: () => Promise<void>) => {
+    setBusy(true); setErr(null);
+    try { await work(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  };
+  const open = (id: string) => run(async () => onOpen({ id, lines: await call<AiLine[]>('ai_chat_open', { p_chat: id }) }));
+  const remove = async (id: string) => {
+    if (!(await askConfirm(t('تمسح المحادثة دي؟ مش هترجع تاني.'), { ok: t('امسح') }))) return;
+    await run(async () => { await call('ai_chat_delete', { p_chat: id }); setChats((x) => x?.filter((c) => c.id !== id) ?? x); if (id === current) onGone(); });
+  };
+  return <div className="ai-log">
+    <b>{t('المحادثات السابقة')}</b>
+    {err && <p className="err small" role="alert">{t(err)}</p>}
+    {!chats && !err && <p className="muted" role="status">{t('لحظة...')}</p>}
+    {chats?.length === 0 && <p className="muted">{t('لسه مفيش محادثات محفوظة.')}</p>}
+    {chats?.map((c) => <div key={c.id} className="ai-past">
+      <button type="button" disabled={busy} onClick={() => void open(c.id)}><b dir="auto">{c.title}</b>
+        <span className="muted small">{new Date(c.at).toLocaleString(prefs.lang === 'en' ? 'en-GB' : 'ar-EG', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' })}</span></button>
+      <button type="button" className="btn sm ghost" disabled={busy} onClick={() => void remove(c.id)} aria-label={`${t('امسح المحادثة')}: ${c.title}`}><Icon name="trash" size={18} /></button>
+    </div>)}
+    <p className="muted ai-note">{t('بنحفظ آخر 50 محادثة ليك، ومحدش غيرك بيشوفها في التطبيق.')}</p>
+  </div>;
 }
 
 function Extras({ more, onClose }: { more: AiReply; onClose: () => void }) {

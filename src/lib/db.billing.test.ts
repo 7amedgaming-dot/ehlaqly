@@ -14706,3 +14706,72 @@ describe('shop rules, watching only (V4 2.6, AC-04, shop_rules_watch.sql)', { ti
     await as(OWNER); expect(await refused('select admin_shop_detail($1)', [shop])).toMatch(/مش مسموح/);
   });
 });
+
+describe('saved chats with Hamada (20261224200627_ai_saved_chats.sql)', () => {
+  const A = '00000000-0000-0000-0000-00000000a1c1', B = '00000000-0000-0000-0000-00000000a1c2';
+  const answer = { reply: 'رد', cards: [], links: [], actions: [], followups: [] };
+  const save = async (chat: string | null, q: string, role = 'customer', at: string | null = null) =>
+    (await one<{ c: string }>('select ai_chat_save($1, $2, $3, $4, $5::jsonb) as c', [chat, role, at, q, JSON.stringify(answer)]))!.c;
+  const mine = async (role = 'customer', at: string | null = null) => (await one<{ r: { id: string; title: string }[] }>('select ai_chats_mine($1, $2) as r', [role, at]))!.r;
+  const lines = async (chat: string) => (await one<{ r: { role: string; content: string }[] }>('select ai_chat_open($1) as r', [chat]))!.r;
+  beforeAll(async () => {
+    for (const [id, phone] of [[A, '01066000091'], [B, '01066000092']]) {
+      await db.query('insert into auth.users values ($1)', [id]);
+      await as(id); await one(`select ensure_profile('محادثات', $1)`, [phone]);
+    }
+  });
+  afterAll(async () => { await db.query('delete from ai_chats'); await as(null); });
+
+  it('keeps one chat going, and another person can neither see, continue nor delete it', async () => {
+    await as(A);
+    const c = await save(null, 'أول سؤال');
+    expect(await save(c, 'تاني سؤال')).toBe(c);
+    expect((await lines(c)).map((l) => l.content)).toEqual(['أول سؤال', 'رد', 'تاني سؤال', 'رد']);
+    expect(await mine()).toMatchObject([{ id: c, title: 'أول سؤال' }]);
+    await as(B);
+    expect(await mine()).toEqual([]);
+    expect(await fails('select ai_chat_open($1)', [c])).toMatch(/مش موجودة/);
+    expect(await save(c, 'سؤال غريب')).not.toBe(c);
+    await db.query('select ai_chat_delete($1)', [c]);
+    await as(A); expect(await lines(c)).toHaveLength(4);
+    await db.query('select ai_chat_delete($1)', [c]); expect(await mine()).toEqual([]);
+    await as(null); expect(await fails(`select ai_chats_mine('customer', null)`)).toBeTruthy();
+  });
+
+  it('admin and shop chats need the role, now and when they are opened later', async () => {
+    await as(A);
+    expect(await fails(`select ai_chat_save(null, 'admin', null, 'x', $1::jsonb)`, [JSON.stringify(answer)])).toMatch(/مش مسموح/);
+    expect(await fails(`select ai_chat_save(null, 'barber', $1, 'x', $2::jsonb)`, [shop, JSON.stringify(answer)])).toMatch(/مش مسموح/);
+    await db.query('insert into chairs (shop_id, position, barber_name, profile_id) values ($1, 98, $2, $3)', [shop, 'ai', A]);
+    const c = await save(null, 'مبيعات النهارده', 'barber', shop);
+    expect(await mine('barber', shop)).toHaveLength(1); expect(await mine()).toEqual([]);
+    await db.query('delete from chairs where shop_id = $1 and position = 98', [shop]);
+    expect(await fails('select ai_chat_open($1)', [c])).toMatch(/مش مسموح/);
+    expect((await one<{ d: { assistant_chats: unknown[] } }>('select export_my_data() as d'))!.d.assistant_chats).toEqual([]);
+    await as(ADMIN); expect(await lines(await save(null, 'تقرير', 'admin'))).toHaveLength(2);
+    expect(await mine('admin')).toHaveLength(1);
+  });
+
+  it('keeps the newest 50 chats and the last 60 lines, and exports them', async () => {
+    await as(B); await db.query('delete from ai_chats where profile_id = $1', [B]);
+    let c = '';
+    for (let i = 1; i <= 52; i++) c = await save(null, `سؤال ${i}`);
+    const all = await mine();
+    expect(all).toHaveLength(50); expect(all[0].title).toBe('سؤال 52'); expect(all.at(-1)!.title).toBe('سؤال 3');
+    for (let i = 1; i <= 31; i++) await save(c, `كمان ${i}`);
+    const long = await lines(c);
+    expect(long).toHaveLength(60); expect(long[0].content).toBe('كمان 2'); expect(long.at(-2)!.content).toBe('كمان 31');
+    const out = (await one<{ d: { assistant_chats: { title: string }[] } }>('select export_my_data() as d'))!.d.assistant_chats;
+    expect(out).toHaveLength(50); expect(out[0].title).toBe('سؤال 52');
+  });
+
+  it('deleting the account deletes them, and the browser has no way to the table', async () => {
+    await as(B); await db.query('select delete_my_account()');
+    expect(await one('select count(*)::int as n from ai_chats where profile_id = $1', [B])).toEqual({ n: 0 });
+    for (const who of ['anon', 'authenticated']) {
+      expect(await one(`select has_table_privilege($1, 'ai_chats', 'select, insert, update, delete') as t, has_function_privilege($1, 'ai_chat_allowed(text, uuid)', 'execute') as f`, [who])).toEqual({ t: false, f: false });
+      expect(await one(`select bool_and(has_function_privilege($1, f, 'execute')) as every, bool_or(has_function_privilege($1, f, 'execute')) as some
+        from unnest(array['ai_chat_save(uuid,text,uuid,text,jsonb)', 'ai_chats_mine(text,uuid)', 'ai_chat_open(uuid)', 'ai_chat_delete(uuid)']) f`, [who])).toEqual({ every: who === 'authenticated', some: who === 'authenticated' });
+    }
+  });
+});

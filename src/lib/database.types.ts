@@ -8578,6 +8578,26 @@ export type Database = {
         Args: { p_egp_month: number; p_plan: string }
         Returns: Json
       }
+      ai_chat_allowed: {
+        Args: { p_role: string; p_shop: string }
+        Returns: boolean
+      }
+      ai_chat_delete: { Args: { p_chat: string }; Returns: undefined }
+      ai_chat_open: { Args: { p_chat: string }; Returns: Json }
+      ai_chat_save: {
+        Args: {
+          p_answer: Json
+          p_chat: string
+          p_question: string
+          p_role: string
+          p_shop: string
+        }
+        Returns: string
+      }
+      ai_chats_mine: {
+        Args: { p_role: string; p_shop: string }
+        Returns: Json
+      }
       app_flags: { Args: Record<PropertyKey, never>; Returns: Json }
       apply_scheduled_plan: { Args: { p_shop: string }; Returns: undefined }
       appt_in_break: {
