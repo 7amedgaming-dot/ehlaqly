@@ -3086,6 +3086,34 @@ describe('admin tools: numbers, all shops, badge, reviews, payments', () => {
     expect(all.by_period.length).toBeLessThanOrEqual(24);
   });
 
+  it('gives the platform team the database size, connections and scheduled jobs (Admin 4.0, 4.4أ)', async () => {
+    type Status = { db_bytes: number; connections: number; max_connections: number; jobs: { name: string; active: boolean; last_ok: string | null; failed_24h: number; late: boolean }[] | null };
+    await as(OWNER);
+    expect(await fails(`select admin_system_status()`)).toMatch(/مش مسموح/);
+    expect(await one(`select has_function_privilege('anon', 'admin_system_status()', 'execute') as a, has_function_privilege('authenticated', 'admin_system_status()', 'execute') as u`))
+      .toEqual({ a: false, u: true });
+    await as(ADMIN);
+    const read = async () => (await one<{ s: Status }>(`select admin_system_status() as s`))!.s;
+    const plain = await read();
+    expect(plain.db_bytes).toBeGreaterThan(0);
+    expect(plain.max_connections).toBeGreaterThan(0);
+    expect(plain.jobs).toBeNull();   // no pg_cron here: unknown, not «no jobs»
+    await db.query('begin');
+    try {
+      await db.exec(`create schema cron;
+        create table cron.job (jobid bigint, jobname text, schedule text, active boolean);
+        create table cron.job_run_details (jobid bigint, status text, start_time timestamptz, end_time timestamptz);
+        insert into cron.job values (1, 'a-minute', '* * * * *', true), (2, 'b-minute', '* * * * *', true), (3, 'c-hour', '17 * * * *', true), (4, 'd-day', '41 3 * * *', true), (5, 'e-new', '* * * * *', false);
+        insert into cron.job_run_details select j, st, now() - ago, now() - ago from (values
+          (1, 'succeeded', interval '1 minute'), (2, 'succeeded', interval '30 minutes'), (2, 'failed', interval '1 minute'), (2, 'failed', interval '2 days'),
+          (3, 'succeeded', interval '90 minutes'), (4, 'succeeded', interval '27 hours')) x(j, st, ago);`);
+      const jobs = (await read()).jobs!;
+      expect(jobs.map((j) => [j.name, j.active, j.late, j.failed_24h])).toEqual([
+        ['a-minute', true, false, 0], ['b-minute', true, true, 1], ['c-hour', true, false, 0], ['d-day', true, true, 0], ['e-new', false, false, 0]]);
+      expect(jobs[4].last_ok).toBeNull();
+    } finally { await db.query('rollback'); }
+  });
+
   it('gives the admin plan states, urgent tasks and push health from real rows only (A3.10 part 2)', async () => {
     type Ops = { by_plan: { plan: string; trial: number; active: number; grace: number; ended: number; total: number }[];
       tasks: Record<string, number>; health: { push_backlog: number; push_failed_24h: number; push_sent_24h: number } };

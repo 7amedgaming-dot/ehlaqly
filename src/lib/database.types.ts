@@ -8511,6 +8511,7 @@ export type Database = {
         Args: { p_from: string; p_to: string }
         Returns: Json
       }
+      admin_system_status: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_ticket_detail: { Args: { p_ticket: string }; Returns: Json }
       admin_ticket_note_add: {
         Args: { p_body: string; p_ticket: string }

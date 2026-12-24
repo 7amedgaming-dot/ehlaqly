@@ -48,6 +48,7 @@ const AdminBookingComms = lazy(() => import('@/components/AdminBookingComms'));
 const AdminCustomers = lazy(() => import('@/components/AdminCustomers'));
 const AdminNoShowObjections = lazy(() => import('@/components/AdminNoShowObjections'));
 const AdminSafety = lazy(() => import('@/components/AdminSafety'));
+const AdminIntegrations = lazy(() => import('@/components/AdminIntegrations'));
 const AdminHelpVideos = lazy(() => import('@/components/AdminHelp').then((m) => ({ default: m.AdminHelpVideos })));
 const AdminSupport = lazy(() => import('@/components/AdminHelp').then((m) => ({ default: m.AdminSupport })));
 const AdminAreas = lazy(() => import('@/components/AdminContent').then((m) => ({ default: m.AdminAreas })));
@@ -58,7 +59,7 @@ export default function AdminPageGate() {
   return <RoleGate role="admin"><AdminPage /></RoleGate>;
 }
 
-type Tab = 'home' | 'shops' | 'crm' | 'payments' | 'books' | 'accounts' | 'bookings' | 'reviews' | 'help' | 'map' | 'marketing' | 'notices' | 'content' | 'security';
+type Tab = 'home' | 'shops' | 'crm' | 'payments' | 'books' | 'accounts' | 'bookings' | 'reviews' | 'help' | 'map' | 'marketing' | 'notices' | 'content' | 'integrations' | 'security';
 // The sidebar groups (Admin 2.0 §4). A section shows only with one of its permissions; a group with none left is hidden.
 const GROUPS: { label: string; tabs: { k: Tab; label: string; icon: string; perm?: PlatformPerm[] }[] }[] = [
   { label: 'نظرة عامة', tabs: [{ k: 'home', label: 'لوحة المعلومات', icon: 'chart', perm: ['stats'] }] },
@@ -80,7 +81,10 @@ const GROUPS: { label: string; tabs: { k: Tab; label: string; icon: string; perm
     { k: 'content', label: 'المحتوى', icon: 'image', perm: ['shops.read', 'listings', 'platform'] },
   ] },
   { label: 'التشغيل والدعم', tabs: [{ k: 'help', label: 'خدمة العملاء', icon: 'chat', perm: ['shops.edit', 'support.tickets'] }] },
-  { label: 'إدارة النظام', tabs: [{ k: 'security', label: 'الأمان والفريق', icon: 'lock' }] },
+  { label: 'إدارة النظام', tabs: [
+    { k: 'integrations', label: 'التكاملات', icon: 'gear', perm: ['platform'] },
+    { k: 'security', label: 'الأمان والفريق', icon: 'lock' },
+  ] },
 ];
 const TABS = GROUPS.flatMap((g) => g.tabs);
 const validDate = (v: string | null) => v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';
@@ -215,6 +219,7 @@ function AdminPage() {
             {can(me, 'shops.read') && <AdminAreas canEdit={can(me, 'shops.edit')} />}
             {can(me, 'platform') && <AdminTermsVersion />}
           </>}
+          {tab === 'integrations' && can(me, 'platform') && <AdminIntegrations />}
           {tab === 'security' && <AdminSecurity me={me} reload={reload} />}
         </Suspense>}
       </main>
