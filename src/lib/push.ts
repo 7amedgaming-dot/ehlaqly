@@ -41,6 +41,21 @@ export async function savePushDevice() {
   } catch { return false; }
 }
 
+/**
+ * After signing out: this device stops getting the account's notifications (names, chats) at once.
+ * It needs no sign-in, so it also works when the session was ended from another device; the server
+ * drops the dead address on its next send. Signing in again saves the device again.
+ */
+export async function dropPushDevice() {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+  const drop = async () => {
+    const reg = await navigator.serviceWorker.getRegistration();
+    await (await reg?.pushManager?.getSubscription())?.unsubscribe();
+  };
+  // sign-out waits for this: never hold it back for long
+  await Promise.race([drop().catch(() => {}), new Promise((done) => setTimeout(done, 2000))]);
+}
+
 /** Asks the person to allow notifications, then saves the device. */
 export async function enablePush(): Promise<NotificationPermission | 'none'> {
   if (typeof window === 'undefined' || !('Notification' in window)) return 'none';
