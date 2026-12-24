@@ -10,6 +10,7 @@ type PushPlugin = {
   checkPermissions: () => Promise<{ receive: 'prompt' | 'prompt-with-rationale' | 'granted' | 'denied' }>;
   requestPermissions: () => Promise<{ receive: string }>;
   register: () => Promise<void>;
+  unregister: () => Promise<void>;
   addListener: (ev: string, cb: (x: { value?: string; notification?: { data?: { url?: string } } }) => void) => Promise<Listener>;
 };
 type AppPlugin = {
@@ -70,6 +71,11 @@ export async function enableNativePush(ask = true): Promise<NotificationPermissi
     await p.register();
     return 'granted';
   } catch { return 'default'; }
+}
+
+/** After signing out: this phone's Firebase token is deleted, so the account's notifications stop here. */
+export async function dropNativePush() {
+  await plugin()?.unregister().catch(() => {});
 }
 
 /**

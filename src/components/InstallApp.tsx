@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import './install-app.css';
 import { sb, sbAvailable } from '@/lib/sb';
-import { enablePush, savePushDevice } from '@/lib/push';
-import { enableNativePush, nativeApp, nativePush } from '@/lib/native';
+import { dropPushDevice, enablePush, savePushDevice } from '@/lib/push';
+import { dropNativePush, enableNativePush, nativeApp, nativePush } from '@/lib/native';
 import { usePrefs, useT } from '@/lib/prefs-context';
 import { isEhlaqlyIos } from '@/lib/ios-app';
 import { installKind, lpInstall } from '@/lib/lp';
@@ -66,7 +66,10 @@ export function PwaSetup() {
       let first = false;
       try { first = localStorage.getItem('ehlaqly:app-asked') !== '1'; localStorage.setItem('ehlaqly:app-asked', '1'); } catch { /* ignore */ }
       if (nativePush()) void enableNativePush(first);
-      const nsub = sbAvailable ? sb().auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION') void enableNativePush(false); }) : null;
+      const nsub = sbAvailable ? sb().auth.onAuthStateChange((ev) => {
+        if (ev === 'SIGNED_OUT') return dropNativePush();   // returned: sign-out waits for it, the page may leave right after
+        if (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION') void enableNativePush(false);
+      }) : null;
       return () => {
         window.removeEventListener('beforeinstallprompt', onPrompt); window.removeEventListener('appinstalled', onInstalled);
         nsub?.data.subscription.unsubscribe();
@@ -83,7 +86,10 @@ export function PwaSetup() {
         window.addEventListener('pointerup', askOnce, { once: true });
       }
     } catch { /* storage blocked */ }
-    const sub = sbAvailable ? sb().auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION') void savePushDevice(); }) : null;
+    const sub = sbAvailable ? sb().auth.onAuthStateChange((ev) => {
+      if (ev === 'SIGNED_OUT') return dropPushDevice();   // returned: sign-out waits for it, the page may leave right after
+      if (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION') void savePushDevice();
+    }) : null;
 
     return () => {
       window.removeEventListener('beforeinstallprompt', onPrompt); window.removeEventListener('appinstalled', onInstalled);

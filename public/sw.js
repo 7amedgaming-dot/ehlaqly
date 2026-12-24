@@ -6,7 +6,7 @@
  * - Ready for notifications ("leave now", "your turn"): shows a push message and opens the right page on tap.
  * Bump VERSION when this file changes.
  */
-const VERSION = 'v4';
+const VERSION = 'v5';
 const STATIC = `ehlaqly-static-${VERSION}`;
 const PRECACHE = ['/offline.html', '/icons/icon-192.png', '/icon.svg', '/manifest.webmanifest'];
 
@@ -68,8 +68,8 @@ self.addEventListener('push', (event) => {
     lang: 'ar',
     tag: data.tag || 'ehlaqly',
     renotify: true,
-    silent: data.quiet === true,
-    vibrate: data.buzz === false ? [] : [200, 100, 200],
+    // the browser refuses the whole notification when a silent one also names a vibration, even an empty one
+    ...(data.quiet === true ? { silent: true } : { vibrate: data.buzz === false ? [] : [200, 100, 200] }),
     data: { url: data.url || '/bookings' },
   }));
 });
