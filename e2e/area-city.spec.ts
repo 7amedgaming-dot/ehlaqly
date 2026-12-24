@@ -16,7 +16,7 @@ const SHOP = { id: 's1', slug: 'suez-shop', name: 'صالون السويس', are
 
 test('a customer picks the governorate then the city, and an empty 5 km search widens by itself', async ({ context, page }) => {
   await page.setViewportSize({ width: 360, height: 850 });
-  await useFixture(context, 'customer', (name, route) => (name === 'areas_live' ? route.fulfill({ json: AREAS }) : undefined));
+  await useFixture(context, 'customer', (name, route) => (name === 'areas_live' ? route.fulfill({ json: AREAS }) : undefined), { askLocation: true });
   const radii: number[] = [];
   await context.route('**/api/nearby**', (route) => {
     const r = Number(new URL(route.request().url()).searchParams.get('radius'));
@@ -26,7 +26,7 @@ test('a customer picks the governorate then the city, and an empty 5 km search w
   await context.route('**/api/places**', (route) => route.fulfill({ json: { places: [] } }));
   await openFixture(page, '/explore');
 
-  const permission = page.getByRole('dialog', { name: 'حلاقك أقرب ليك 📍' });
+  const permission = page.getByRole('dialog', { name: 'حلاقك أقرب ليك' });
   await permission.getByRole('button', { name: 'اختيار المنطقة يدويًا' }).click();
   const picker = page.getByRole('group', { name: 'اختار منطقتك' });
   await expect(picker.getByRole('button')).toHaveCount(3);
@@ -44,7 +44,7 @@ test('a customer picks the governorate then the city, and an empty 5 km search w
 });
 
 test('a search with no result nearby keeps its text when the customer browses without a location', async ({ context, page }) => {
-  await useFixture(context, 'customer', (name, route) => (name === 'areas_live' ? route.fulfill({ json: AREAS }) : undefined));
+  await useFixture(context, 'customer', (name, route) => (name === 'areas_live' ? route.fulfill({ json: AREAS }) : undefined), { askLocation: true });
   await context.route('**/api/nearby**', (route) => {
     const p = new URL(route.request().url()).searchParams;
     const shops = !p.has('lat') && p.get('q') === 'السويس' ? [{ ...SHOP, name: 'صالون الجيش', cityName: 'السويس', distanceKm: null }] : [];   // the text is only in its city
@@ -63,7 +63,7 @@ test('a search with no result nearby keeps its text when the customer browses wi
 
 test('glass puts the nearest open shop first and keeps booking, details, directions and favorites separate', async ({ context, page }) => {
   await page.setViewportSize({ width: 360, height: 850 });
-  await useFixture(context, 'customer', (name, route) => name === 'areas_live' ? route.fulfill({ json: AREAS }) : undefined);
+  await useFixture(context, 'customer', (name, route) => name === 'areas_live' ? route.fulfill({ json: AREAS }) : undefined, { askLocation: true });
   const shops = [
     { ...SHOP, distanceKm: 0.4 },
     { ...SHOP, distanceKm: 0.8, id: 's2', slug: 'second', name: 'محل تاني', rating: 4.8, ratingCount: 20 },

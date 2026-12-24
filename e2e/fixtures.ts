@@ -5,7 +5,7 @@ type Role = 'admin' | 'barber' | 'customer';
 type Reply = (name: string, route: Route) => Promise<void> | undefined;
 
 /** Fake account state and isolated network replies. No browser test uses production credentials or writes to a real service. */
-export async function useFixture(context: BrowserContext, role: Role, reply?: Reply) {
+export async function useFixture(context: BrowserContext, role: Role, reply?: Reply, { askLocation = false } = {}) {
   const user = { id: ID, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {} };
   const exp = Math.floor(Date.now() / 1000) + 3600;
   const encode = (x: object) => Buffer.from(JSON.stringify(x)).toString('base64url');
@@ -13,14 +13,15 @@ export async function useFixture(context: BrowserContext, role: Role, reply?: Re
     user, access_token: `${encode({ alg: 'HS256' })}.${encode({ sub: ID, exp })}.fixture`,
     refresh_token: 'fixture', expires_at: exp, token_type: 'bearer',
   };
-  await context.addInitScript(({ session, role, id }) => {
+  await context.addInitScript(({ session, role, id, askLocation }) => {
+    if (!askLocation) sessionStorage.setItem('ehlaqly:location-later', '1');   // the location sheet has its own tests
     localStorage.setItem('ehlaqly-auth', JSON.stringify(session));
     localStorage.setItem('ehlaqly:app', JSON.stringify({
       v: 1, me: { loggedIn: true, role, name: 'حساب اختباري', phone: '01000000000' },
       location: { lat: 30, lng: 31, label: '' }, locationSet: false,
     }));
     localStorage.setItem(`ehlaqly:tour:v1:${id}`, 'seen');
-  }, { session, role, id: ID });
+  }, { session, role, id: ID, askLocation });
   await context.route('**/*', (route) => {
     const req = route.request();
     const url = new URL(req.url());

@@ -8,6 +8,7 @@ import Icon from '@/components/Icon';
 import HomeLogo from '@/components/HomeLogo';
 import Assistant from '@/components/Assistant';
 import HeaderTools from '@/components/HeaderTools';
+import LocationGate from '@/components/LocationGate';
 import { CustomerOnly } from '@/components/RoleGate';
 import { hasSession, sbAvailable } from '@/lib/sb';
 import { myBookings } from '@/lib/my-bookings';
@@ -48,7 +49,7 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
   const root = ['/', '/explore', '/bookings', '/account'].includes(path);
   useSlide(main, path, (tab < 0 ? tabs.length : tab) + (root ? 0 : 0.5));
   return (
-    <CustomerOnly>
+    <CustomerOnly><LocationGate>
       <div data-compact-nav={glass.compact || undefined} className={`c-app${path === '/explore' ? ' c-explore' : ''}`}>
         <header className="c-top">
           <HomeLogo size={30} />
@@ -68,6 +69,6 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
         <main ref={main} id="main" tabIndex={-1} className="c-main">{children}</main>
         {me?.loggedIn && me.role === 'customer' && <Assistant role="customer" />}
       </div>
-    </CustomerOnly>
+    </LocationGate></CustomerOnly>
   );
 }

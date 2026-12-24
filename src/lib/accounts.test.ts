@@ -5,7 +5,7 @@ const updates: unknown[] = [];
 vi.mock('@/lib/server/otp', () => ({
   admin: () => ({ auth: { admin: { updateUserById: async (_id: string, v: unknown) => { updates.push(v); return { error: null }; } } } }),
 }));
-import { provenEmail, setPasswordAndSignIn } from './server/accounts';
+import { passwordGrant, provenEmail, setPasswordAndSignIn } from './server/accounts';
 import { canUnlink } from './sb';
 
 afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); updates.length = 0; });
@@ -45,5 +45,34 @@ describe('new password', () => {
     expect(updates).toEqual([{ password: 'newpass1' }]);
     expect(s).toEqual({ access_token: 'new-a', refresh_token: 'new-r' });
     expect(calls).toContain('http://sb.test/auth/v1/logout?scope=others');
+  });
+});
+
+describe('sign-in address passed to Supabase Auth (L03-23)', () => {
+  const grant = async (secret: string, ip: string | undefined, first = 200) => {
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'http://sb.test');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon');
+    vi.stubEnv('SUPABASE_SECRET_KEY', secret);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const sent: (string | null)[][] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (_u, init) => {
+      const h = new Headers(init?.headers);
+      sent.push([h.get('apikey'), h.get('sb-forwarded-for')]);
+      const status = sent.length === 1 ? first : 200;
+      return new Response(JSON.stringify({ access_token: 'a', refresh_token: 'r' }), { status });
+    });
+    return { result: await passwordGrant('x@y.com', 'secret12', ip), sent };
+  };
+  const ok = { access_token: 'a', refresh_token: 'r' };
+  it('uses the secret key with the address', async () => {
+    expect(await grant('sb_secret_x', '203.0.113.7')).toEqual({ result: ok, sent: [['sb_secret_x', '203.0.113.7']] });
+  });
+  it('stays as it was without a key or a real address', async () => {
+    expect((await grant('', '203.0.113.7')).sent).toEqual([['anon', null]]);
+    expect((await grant('sb_secret_x', 'local')).sent).toEqual([['anon', null]]);
+  });
+  it('a refused key does not stop anybody signing in, and a wrong password is not tried twice', async () => {
+    expect(await grant('sb_bad', '203.0.113.7', 401)).toEqual({ result: ok, sent: [['sb_bad', '203.0.113.7'], ['anon', null]] });
+    expect(await grant('sb_secret_x', '203.0.113.7', 400)).toEqual({ result: 'wrong', sent: [['sb_secret_x', '203.0.113.7']] });
   });
 });
