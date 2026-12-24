@@ -3,12 +3,14 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { usePathname } from 'next/navigation';
 import { useOptionalSession, type Place } from '@/lib/session';
 import { GPS_REFRESH_INTERVAL_MS, locationMoved, type GpsFail } from '@/lib/location';
-import { blockedBy, findPlace, readPlace, readStatus, watchPermission, type Blocked, type LocationStatus } from '@/lib/location-status';
+import { blockedBy, findPlace, mayReadQuietly, readPlace, readStatus, watchPermission, type Blocked, type LocationStatus } from '@/lib/location-status';
 import LocationSheet, { type LocationStep } from './LocationSheet';
 
 /**
  * The location question of the customer app, in one place (one sheet at a time).
- * - Every new open of the app checks the permission and the device's location service, signed in or not, and asks until both are on.
+ * - Every new open checks the permission and the device's location service first, and asks only for a switch that is really off.
+ *   Both on: no sheet at all; the saved place is shown at once and refreshed behind it.
+ * - A slow GPS, a failed reading, no internet or a failed check is never a reason to ask.
  * - «مش دلوقتي» and choosing an area put it off for this open only (sessionStorage).
  * - Back from the settings it checks again by itself. Once both were on, switching one off asks again even in the same open.
  * - It asks only on the four main screens, never over a shop page or a booking.
@@ -77,7 +79,7 @@ export default function LocationGate({ children }: { children: ReactNode }) {
     setBusy(true);
     let since = 0;
     const r = await findPlace(() => { if (current() && !since) { since = Date.now(); setStep('locating'); } })
-      .catch(() => ({ ok: false as const, reason: 'unavailable' as const, blocked: null, status: { permission: 'unknown', gps: null } as LocationStatus }));
+      .catch(() => ({ ok: false as const, reason: 'unavailable' as const, blocked: null, status: { permission: 'unknown', gps: null, sure: false } as LocationStatus }));
     if (since) await new Promise((done) => setTimeout(done, Math.max(0, RADAR_MIN_MS - (Date.now() - since))));
     if (!current()) return;
     working.current = false;
@@ -124,16 +126,16 @@ export default function LocationGate({ children }: { children: ReactNode }) {
         const open = now.current.step;
         if (open) {   // the sheet waits for a switch: maybe the person just came back from the settings
           if (open !== 'permission' && open !== 'gps') return;
-          if (!why || (open === 'gps' && status.gps === null)) void find();
-          else if (why !== open) setStep(why);
+          if (!why && status.permission === 'granted') void find();
+          else if (why && why !== open) setStep(why);
           return;
         }
         if (why) { ask(why); return; }
         const here = now.current.place;
         const wanted = here ? here.source === 'gps' : !has(local, BROWSE_KEY);
         if (status.gps) putOff(false);
-        if (status.gps && !wanted) return;
-        const r = await readPlace();   // in a browser only a reading tells whether the service is on
+        if (!wanted || !mayReadQuietly(status, !!here)) return;
+        const r = await readPlace();
         if (!idle() || now.current.step) return;
         if (!r.ok) { if (r.blocked) ask(r.blocked); return; }
         putOff(false);
@@ -159,7 +161,11 @@ export default function LocationGate({ children }: { children: ReactNode }) {
     };
   }, [ready, find, putOff, setLocation]);
 
-  const gate = useMemo<Gate>(() => ({ start: () => { setStep('permission'); void find(); }, later, chosen }), [find, later, chosen]);
+  const gate = useMemo<Gate>(() => ({
+    // someone who already allowed it goes straight to the radar
+    start: () => { void readStatus().then((s) => { setStep(blockedBy(s) ?? 'locating'); void find(); }); },
+    later, chosen,
+  }), [find, later, chosen]);
   return (
     <GateCtx.Provider value={gate}>
       {children}

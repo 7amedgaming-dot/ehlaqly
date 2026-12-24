@@ -80,7 +80,7 @@ export default function AppDownload() {
           <Steps id="computer-steps" steps={PC} />
         </Section>
 
-        <Section id="android" icon="phone" title="أندرويد" sub="من Google Play، أو ملف APK لأي موبايل أندرويد 5 أو أحدث">
+        <Section id="android" icon="phone" title="أندرويد" sub="من Google Play، أو ملف APK لأي موبايل أندرويد 7 أو أحدث">
           <GooglePlayButton className="btn lg dl-big" testId="android-play" />
           <span className="muted small">الأسهل: نزّله من Google Play وهيتحدّث لوحده. مش عايز المتجر؟ نزّله ملف APK:</span>
           <a className="btn lg ghost dl-big" href="/ehlaqly.apk" download="ehlaqly.apk"><Icon name="download" size={22} />نزّل الأبليكيشن (APK)</a>
