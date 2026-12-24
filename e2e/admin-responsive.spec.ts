@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { adminReplies } from './admin-fixtures';
+import { adminReplies, integrations } from './admin-fixtures';
 import { openFixture, useFixture } from './fixtures';
 
 // A3.2: every admin section at six widths, RTL/LTR, light/dark: it renders (no error screen) and never scrolls sideways.
 const widths = [320, 375, 768, 1024, 1440, 1920];
 const perms = ['stats', 'shops.read', 'shops.edit', 'accounts.read', 'accounts.delete', 'moderation', 'payments', 'books', 'coupons', 'listings', 'plans.read', 'plans.edit', 'audit.read', 'platform', 'support.tickets', 'bookings.read'];
-const tabs = ['home', 'shops', 'crm', 'accounts', 'bookings', 'reviews', 'map', 'payments', 'books', 'notices', 'content', 'help', 'security'];
+const tabs = ['home', 'shops', 'crm', 'accounts', 'bookings', 'reviews', 'map', 'payments', 'books', 'notices', 'content', 'help', 'integrations', 'security'];
 
 for (const tab of tabs) {
   test(`admin #${tab} renders and stays within the viewport at six widths in RTL/LTR and light/dark`, async ({ context, page }) => {
@@ -14,6 +14,7 @@ for (const tab of tabs) {
       if (name === 'platform_me') return route.fulfill({ json: { role: 'super_admin', perms, aal: 'aal2', mfa_enrolled: true, mfa_required: false, aal_ok: true, recent_mfa: true } });
       if (Object.hasOwn(adminReplies, name)) return route.fulfill({ json: adminReplies[name] });
     });
+    await context.route('**/api/admin/integrations', (route) => route.fulfill({ json: integrations }));
     await context.addInitScript(() => {
       if (!localStorage.getItem('ehlaqly:prefs')) localStorage.setItem('ehlaqly:prefs', JSON.stringify({ theme: 'light', style: 'pro', look: 2, lang: 'ar' }));
     });

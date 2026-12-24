@@ -95,3 +95,16 @@ export const adminReplies: Record<string, unknown> = {
   admin_payments_search: { counts: { paid: 12, refused: 1 }, items: [] },
   admin_launch_offer: { free_until: '2027-02-01', launch_on: '2027-02-01' },
 };
+
+/** Admin 4.0 4.4أ: the answer of /api/admin/integrations, with a late backup and one stopped job. */
+export const integrations = {
+  db: { db_bytes: 63 * 1024 * 1024, connections: 14, max_connections: 60, checked_at: '2026-12-24T17:00:00Z', jobs: [
+    { name: 'ehlaqly-tick', active: true, last_ok: '2026-12-24T16:59:00Z', failed_24h: 0, late: false },
+    { name: 'ehlaqly-housekeeping', active: true, last_ok: '2026-12-22T01:41:00Z', failed_24h: 2, late: true }] },
+  github: {
+    ci: { ok: false, at: '2026-12-24T16:00:00Z', url: 'https://github.com/7amedgaming-dot/ehlaqly/actions/runs/1', read_at: '2026-12-24T16:55:00Z' },
+    uptime: { ok: true, at: '2026-12-24T15:57:00Z', url: 'https://github.com/7amedgaming-dot/ehlaqly/actions/runs/2', read_at: '2026-12-24T16:55:00Z' },
+    backup: { ok: true, at: '2026-12-22T00:30:00Z', url: 'https://github.com/7amedgaming-dot/ehlaqly/actions/runs/3', read_at: '2026-12-24T16:55:00Z' }, open_prs: 2 },
+  site: { sha: 'f782500bff87dd4f234c0712eecf628929b90f7b', behind: 3 },
+  keys: { mail: true, beon: true, push: true, firebase: false, ai: true, google_maps: false },
+};
