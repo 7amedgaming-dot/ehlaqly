@@ -3,6 +3,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { ask, redact, splitFollowups, withoutModel } from './chat';
+import { DEMO_SHOP, demoDb } from './demo';
 import { engines, wakeEngines } from './engines';
 import { period, runTool, toolSpecs, type Ctx } from './tools';
 
@@ -172,4 +173,16 @@ describe('tools', () => {
     expect(used.length).toBeGreaterThan(15);
     for (const fn of used) expect(types, fn).toMatch(new RegExp(`^ {6}${fn}:`, 'm'));
   });
+});
+
+it('every barber tool works on the made-up shop, and only the public help and plans reach the database', async () => {
+  const real = vi.fn(async () => ({ data: [], error: null }));
+  const c = ctx('barber', undefined, { shop: DEMO_SHOP, db: demoDb({ rpc: real } as unknown as SupabaseClient) });
+  for (const { function: { name } } of toolSpecs(c)) {
+    const out = await runTool(c, name, JSON.stringify({ q: 'حجز', category: 'كهرباء', amount: 500 }));
+    expect(JSON.stringify(out), name).not.toMatch(/NaN|undefined/);
+  }
+  expect(real.mock.calls.map((x: unknown[]) => x[0])).toEqual(['faq_list', 'plans_public']);
+  const { card } = await runTool(c, 'get_shop_profit', '{}');
+  expect(card!.rows.map(([, v]) => v)).not.toContain('0 ج');
 });

@@ -2,13 +2,15 @@ import { aiFlag, type AiReply, type AiRole, type AiTurn } from '@/lib/ai';
 import { userClient } from '@/app/api/booking-chat/user';
 import { requestUser } from '@/lib/server/accounts';
 import { allow } from '@/lib/server/otp';
-import { ask, withoutModel } from '@/lib/server/ai/chat';
+import { ask, redact, withoutModel } from '@/lib/server/ai/chat';
+import { DEMO_SHOP, demoDb } from '@/lib/server/ai/demo';
 import type { Ctx } from '@/lib/server/ai/tools';
 
 /**
- * Ehlaqly AI. { role, shop?, page?, place?, messages } → AiReply.
+ * Ehlaqly AI. { role, shop?, chat?, page?, place?, preview?, messages } → AiReply + the id of the saved chat.
  * The role the browser asks for is only a request: the database says who the caller is, and every tool runs with
- * their own sign-in. Off until the admin turns on the role's switch (ai_admin, ai_barber, ai_customer).
+ * their own sign-in. `preview`: an admin tries the barber's or the customer's assistant from the admin preview, under
+ * the ai_admin switch; the barber's figures are a made-up shop and nothing is saved. Off until the admin turns on the role's switch (ai_admin, ai_barber, ai_customer).
  */
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -17,6 +19,7 @@ const ROLES: AiRole[] = ['admin', 'barber', 'customer'];
 const PER_DAY: Record<AiRole, number> = { admin: 100, barber: 30, customer: 15 };
 /** Questions a day for the whole site: the free quota is shared by everyone. */
 const siteDaily = () => Number(process.env.AI_GLOBAL_DAILY) || 300;
+const UUID = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const BUSY = 'حمادة مشغول دلوقتي. جرّب كمان شوية.';
 const no = (error: string, status: number) => Response.json({ error }, { status });
 
@@ -30,23 +33,24 @@ function readTurns(x: unknown): AiTurn[] | null {
 }
 
 export async function POST(req: Request) {
-  const body = (await req.json().catch(() => ({}))) as { role?: AiRole; shop?: string; page?: string; place?: { lat?: number; lng?: number }; messages?: unknown };
+  const body = (await req.json().catch(() => ({}))) as { role?: AiRole; shop?: string; chat?: unknown; preview?: boolean; page?: string; place?: { lat?: number; lng?: number }; messages?: unknown };
   const role = body?.role, turns = readTurns(body?.messages);
   if (!role || !ROLES.includes(role) || !turns) return no('اكتب سؤالك الأول.', 400);
 
   const [me, caller] = await Promise.all([requestUser(req).catch(() => null), userClient(req).catch(() => null)]);
   if (!me || !caller || me.anonymous) return no('لازم تسجل دخول الأول.', 401);
   const { db, uid } = caller;
+  const preview = body.preview === true && role !== 'admin', gate: AiRole = preview ? 'admin' : role;
 
   const flags = await db.rpc('app_flags');
   if (flags.error) return no(BUSY, 503);
-  if (!flags.data?.[aiFlag(role)]?.on) return no('حمادة مش متاح دلوقتي.', 403);
+  if (!flags.data?.[aiFlag(gate)]?.on) return no('حمادة مش متاح دلوقتي.', 403);
 
   let perms: string[] = [], shop: Ctx['shop'] = null;
-  if (role === 'admin') {
+  if (gate === 'admin') {
     const { data } = await db.rpc('platform_me');
     if (!data?.role || !data.aal_ok) return no('مش مسموح.', 403);
-    perms = data.perms ?? [];
+    if (preview) shop = role === 'barber' ? DEMO_SHOP : null; else perms = data.perms ?? [];
   } else if (role === 'barber') {
     const { data } = await db.rpc('my_shops');
     const mine = (Array.isArray(data) ? data : []).find((s: { id: string }) => s.id === body.shop);
@@ -55,15 +59,15 @@ export async function POST(req: Request) {
   }
 
   if (!(await allow(`ai-min:${uid}`, 60, 8))) return no('استنى دقيقة وكمّل أسئلتك.', 429);
-  if (!(await allow(`ai-day:${uid}`, 86_400, PER_DAY[role]))) return no('وصلت لحد الأسئلة النهارده. كمّل بكرة.', 429);
+  if (!(await allow(`ai-day:${uid}`, 86_400, PER_DAY[gate]))) return no('وصلت لحد الأسئلة النهارده. كمّل بكرة.', 429);
 
   const { lat, lng } = body.place ?? {};
   const c: Ctx = {
-    db, role, perms, shop, names: new Map(),
+    db: preview && role === 'barber' ? demoDb(db) : db, role, perms, shop, names: new Map(),
     today: new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }),
     place: role === 'customer' && Number.isFinite(lat) && Number.isFinite(lng) ? { lat: lat!, lng: lng! } : null,
   };
-  const page = typeof body.page === 'string' && /^[/\w#%-]{1,80}$/.test(body.page) ? body.page : '';
+  const page = !preview && typeof body.page === 'string' && /^[/\w#%-]{1,80}$/.test(body.page) ? body.page : '';
 
   const started = Date.now();
   const answer = (await allow('ai-site', 86_400, siteDaily())) ? await ask(c, turns, page) : null;
@@ -72,5 +76,11 @@ export async function POST(req: Request) {
   const reply = answer ?? (await withoutModel(c, turns.at(-1)!.content));
   if (!reply) return no(BUSY, 503);
   const { reply: text, cards, links, actions, followups } = reply;
-  return Response.json({ reply: text, cards, links, actions, followups } satisfies AiReply, { headers: { 'Cache-Control': 'no-store' } });
+  if (preview) return Response.json({ reply: text, cards, links, actions, followups } satisfies AiReply, { headers: { 'Cache-Control': 'no-store' } });
+  // saved without the phone numbers and cards we strip, and without the button that changes data: an old chat must not offer it again
+  const from = typeof body.chat === 'string' && UUID.test(body.chat) ? body.chat : null;
+  const saved = await db.rpc('ai_chat_save', { p_chat: from, p_role: role, p_shop: shop?.id ?? null, p_question: redact(turns.at(-1)!.content),
+    p_answer: { reply: text, cards, links, actions: [], followups } satisfies AiReply });
+  if (saved.error) console.error('ai chat not saved', saved.error.code);
+  return Response.json({ reply: text, cards, links, actions, followups, chat: (saved.data as string | null) ?? from } satisfies AiReply & { chat: string | null }, { headers: { 'Cache-Control': 'no-store' } });
 }

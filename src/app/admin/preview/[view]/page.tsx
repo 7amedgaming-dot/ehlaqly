@@ -18,6 +18,7 @@ import { BookingSteps, type BookingLook } from '@/components/shop/BookingSteps';
 import { ShopPrices, ShopFacts, ShopBarbers } from '@/components/shop/ShopSections';
 import { AccountSection, AccountDisclosure } from '@/components/AccountMenu';
 import type { PublicShop } from '@/components/LiveShop';
+import Assistant from '@/components/Assistant';
 import ShopCard from '@/components/ShopCard';
 import { canReach, type BookStep } from '@/lib/booking-steps';
 import { HomeSummaryView } from '@/components/barber/HomeSummary';
@@ -106,6 +107,7 @@ export default function AdminPreview() {
           {say('تعذر تحميل الباقات الحالية','Could not load current plans')}
           <button className="btn ghost" onClick={() => {setPlanError(false);setRetry(n=>n+1);}}>{say('حاول تاني','Try again')}</button>
         </div> : plans === null ? <Loading /> : <BarberPreview key="barber" plans={plans} />}
+        <Assistant key={view} role={view as 'barber' | 'customer'} preview />
       </>}
     </main>
   </div>;
