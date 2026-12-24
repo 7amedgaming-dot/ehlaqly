@@ -99,6 +99,7 @@ describe('conversation', () => {
   it('reads the suggested questions only from the last line', () => {
     expect(splitFollowups('رد\n**اقتراحات:** أ؟ | ب؟')).toEqual({ reply: 'رد', followups: ['أ؟', 'ب؟'] });
     expect(splitFollowups('**مهم:** رد\nاقتراحات: سؤال قصير | ب؟')).toEqual({ reply: 'مهم: رد', followups: ['ب؟'] });
+    expect(splitFollowups('رد\nاقتراحات: إيه أكتر سبب رفض الحجوزات؟ | ليه المبيعات قلت؟ | كام طلب عليه رد؟').followups).toEqual(['كام طلب عليه رد؟']);
     expect(splitFollowups('عندي اقتراحات: كتير\nوبعدين').followups).toEqual([]);
   });
 });
