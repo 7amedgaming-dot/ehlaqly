@@ -17,7 +17,7 @@ import RealShops from './landing/RealShops';
 import MarketingOffers from './landing/MarketingOffers';
 import { LANDING_FAQ } from './landing/faq';
 import DownloadQr from './landing/DownloadQr';
-import { PLAY_URL, SOCIAL, SUPPORT } from '@/lib/support';
+import { GUIDE_URL, PLAY_URL, SOCIAL, SUPPORT } from '@/lib/support';
 import Image from 'next/image';
 import { useReportWebVitals } from 'next/web-vitals';
 import { lpClick, lpSaveSource, lpVital } from '@/lib/lp';
@@ -189,7 +189,7 @@ export default function Landing() {
         <div className="signature-wrap signature-footer-grid">
           <div><HomeLogo size={32}/><p>{tr(['حجز أسهل للزبون، وإدارة أذكى للحلاق.','Easier booking for customers, smarter management for barbers.'])}</p></div>
           <div><h3>{tr(['المنتج','Product'])}</h3><Link href="/explore">{tr(['للزبائن','Customers'])}</Link><Link href="/barbers">{tr(['للحلاقين','Barbers'])}</Link><a href="#services">{tr(['المميزات','Features'])}</a>{web&&<a href="#prices">{tr(['الباقات','Plans'])}</a>}<a href="#marketing">{tr(['خدمات التسويق','Marketing'])}</a></div>
-          <div><h3>{tr(['المساعدة','Help'])}</h3><a href="#help">{tr(['الأسئلة الشائعة','FAQ'])}</a><Link href="/about">{t('عن احلقلي')}</Link><Link href="/account">{tr(['أدلة الاستخدام داخل حسابي','Guides in My account'])}</Link><SupportFooterLinks/>{SOCIAL.facebook && <a href={SOCIAL.facebook} target="_blank" rel="noopener noreferrer">{tr(['فيسبوك','Facebook'])}</a>}{SOCIAL.instagram && <a href={SOCIAL.instagram} target="_blank" rel="noopener noreferrer">{tr(['إنستجرام','Instagram'])}</a>}</div>
+          <div><h3>{tr(['المساعدة','Help'])}</h3><a href="#help">{tr(['الأسئلة الشائعة','FAQ'])}</a><Link href="/about">{t('عن احلقلي')}</Link>{web ? <a href={GUIDE_URL} target="_blank" rel="noopener">{tr(['دليل الاستخدام بالصور (PDF)','User guide with pictures (Arabic PDF)'])}</a> : <Link href="/account">{tr(['أدلة الاستخدام داخل حسابي','Guides in My account'])}</Link>}<SupportFooterLinks/>{SOCIAL.facebook && <a href={SOCIAL.facebook} target="_blank" rel="noopener noreferrer">{tr(['فيسبوك','Facebook'])}</a>}{SOCIAL.instagram && <a href={SOCIAL.instagram} target="_blank" rel="noopener noreferrer">{tr(['إنستجرام','Instagram'])}</a>}</div>
           <div><h3>{tr(['الخصوصية والوصول','Privacy & access'])}</h3><Link href="/terms">{t('الشروط')}</Link><Link href="/privacy">{t('سياسة الخصوصية')}</Link><Link href="/delete-account">{t('مسح الحساب')}</Link><a href="#download">{tr(['خيارات التثبيت','Install options'])}</a>{web && <><a href={PLAY_URL} target="_blank" rel="noopener noreferrer" className="signature-footer-play" data-testid="footer-play"><PlayLogo size={14} />Google Play</a><Link href={APP_DOWNLOAD_HREF}>{tr(['خطوات التنزيل لكل جهاز','Download steps for every device'])}</Link></>}</div>
         </div>
         <div className="signature-wrap signature-copyright">© Ehlaqly · {tr(['جميع الحقوق محفوظة','All rights reserved'])}{web && <> · {tr(PLAY_TRADEMARK)}</>}</div>

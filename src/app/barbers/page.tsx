@@ -5,6 +5,7 @@ import Icon from '@/components/Icon';
 import { formatPlanEgp, PLAN_COPY } from '@/lib/catalog';
 import { launchOffer, offerText, planLabel, type PublicPlan } from '@/lib/plans';
 import { getPlans } from '@/lib/server/plans';
+import { GUIDE_URL } from '@/lib/support';
 
 // Prices come from the database (plans_public), refreshed every 5 minutes: no price is written in the code.
 export const revalidate = 300;
@@ -115,7 +116,7 @@ export default async function BarbersPage() {
               <li><span className="lp-step-no">2</span><b>ضيف الصنايعية</b><p>ضيف فريقك حسب المزايا المتاحة في باقتك.</p></li>
               <li><span className="lp-step-no">3</span><b>ابدأ شغلك</b><p>نظّم محلك، ولو باقتك بتدعم الحجز الأونلاين شارك رابط المحل مع زباينك.</p></li>
             </ol>
-            <div className="lp-cta"><Link href="/barber" className="btn lg">سجّل محلك دلوقتي</Link></div>
+            <div className="lp-cta"><Link href="/barber" className="btn lg">سجّل محلك دلوقتي</Link><a href={GUIDE_URL} target="_blank" rel="noopener" className="btn lg ghost">دليل الاستخدام بالصور (PDF)</a></div>
           </div>
         </section>
       </main>
