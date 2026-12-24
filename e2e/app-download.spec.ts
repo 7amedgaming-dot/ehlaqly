@@ -71,6 +71,24 @@ test('the download page counts Play, APK and browser installs without anything a
     { kind: 'play_open', section: 'computer' }, { kind: 'apk_download', section: 'computer' }, { kind: 'pwa_installed', section: 'computer' }]);
 });
 
+/** Admin 4.0 4.2أ: an open page is counted once per five minutes for the whole device, and only its kind is sent. */
+test('an open page is counted once per five minutes, with the kind only', async ({ page, context }) => {
+  const sent: string[] = [];
+  await context.route('**/api/open', (r) => { sent.push(r.request().postData() ?? ''); return r.fulfill({ status: 204 }); });
+  await page.clock.install({ time: new Date('2026-12-24T10:00:30Z') });
+  await page.goto('/admin');
+  await page.clock.runFor(70_000);
+  expect(sent).toEqual([]);
+  await page.goto('/app');
+  await page.clock.runFor(130_000);
+  await expect.poll(() => sent).toEqual(['{"kind":"visitor"}']);
+  await page.goto('/barbers');
+  await page.clock.runFor(20_000);
+  expect(sent).toHaveLength(1);
+  await page.clock.runFor(300_000);
+  await expect.poll(() => sent.length).toBe(2);
+});
+
 /** V4 3.2: opening the site is one visit; moving between pages or opening it again soon is not another. */
 test('a visit is counted once, with the device and the source only', async ({ page, context }) => {
   const sent: string[] = [];

@@ -78,6 +78,7 @@ export const adminReplies: Record<string, unknown> = {
     journey: { joined: 40, booked: 18, finished: 11 }, rebook: { of: 30, back: 9 } },
   admin_signup_sources: [{ source: null, campaign: null, shops: 9, live: 5, paying: 1 },
     { source: 'facebook', campaign: 'cairo_dec_new_barbers_long_campaign_name_2026', shops: 4, live: 3, paying: 2 }],
+  admin_live_now: { until: '2026-12-24T10:05:00Z', open: { customers: 12, barbers: 4, visitors: 0 }, hour: { bookings: 6, finished: 5, customers: 2, shops: 1 } },
   admin_site_visits: { since: '2020-01-01', visits: 320, visitors: 210, devices: [{ key: 'android', visits: 200 }, { key: 'iphone', visits: 80 }, { key: 'computer', visits: 40 }],
     sources: [{ key: 'facebook', visits: 180 }, { key: 'direct', visits: 100 }, { key: 'google', visits: 40 }] },
   admin_install_counts: { since: '2020-01-01', rows: [{ kind: 'play_open', device: 'android', n: 40 }, { kind: 'play_open', device: 'computer', n: 12 },

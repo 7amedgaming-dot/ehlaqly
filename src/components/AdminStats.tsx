@@ -6,6 +6,7 @@ import Icon from '@/components/Icon';
 import { useT } from '@/lib/prefs-context';
 import AdminReportExport, { type ReportSection } from '@/components/AdminReportExport';
 import AdminNumberSources from '@/components/AdminNumberSources';
+import AdminLiveNow from '@/components/AdminLiveNow';
 import AdminOverview, { type Loaded } from '@/components/AdminOverview';
 import AdminActivity, { type Activity } from '@/components/AdminActivity';
 import AdminSignupSources from '@/components/AdminSignupSources';
@@ -78,7 +79,7 @@ export default function AdminStats({ canPayments = false, canShops = false, canA
     return () => { live = false; };
   }, [range]);
   const changeRange = (next: [string, string]) => { setActivity(undefined); setVisits(undefined); setInstalls(undefined); setRange(next); };
-  const overview = <AdminOverview from={range[0]} to={range[1]} activity={activity} visits={visits} installs={installs} canBooks={canBooks} canSales={canSales} />;
+  const overview = <><AdminLiveNow /><AdminOverview from={range[0]} to={range[1]} activity={activity} visits={visits} installs={installs} canBooks={canBooks} canSales={canSales} /></>;
   const title = t('الأرقام');
   const header = (
     <div className="between">
