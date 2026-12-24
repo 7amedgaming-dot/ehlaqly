@@ -5,6 +5,7 @@ import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useT } from '@/lib/prefs-context';
 import { isDarkDocument, mapStyle } from '@/lib/maps';
+import { scrollMotion } from '@/lib/prefs';
 
 /** A point on the map. kind 'ehlaqly' = a shop on احلقلي, 'external' = an OSM place, else free (admin). */
 export type MapPoint = { id: string; lat: number; lng: number; kind: string; color?: string; size?: number; opacity?: number };
@@ -72,7 +73,7 @@ export default function MapView({ points, center, cluster = false, fit = true, h
             const f = e.features?.[0];
             if (!f) return;
             const z = await (m.getSource('pts') as GeoJSONSource).getClusterExpansionZoom(f.properties.cluster_id as number);
-            m.easeTo({ center: (f.geometry as GeoJSON.Point).coordinates as [number, number], zoom: z });
+            m.easeTo({ center: (f.geometry as GeoJSON.Point).coordinates as [number, number], zoom: z, animate: scrollMotion() === 'smooth' });
           });
         }
         m.addLayer({ id: 'pt', type: 'circle', source: 'pts', filter: ['!', ['has', 'point_count']],
