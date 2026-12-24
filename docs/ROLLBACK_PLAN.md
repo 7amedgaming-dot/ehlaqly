@@ -37,7 +37,8 @@ Actions → «Nightly backup» → Run workflow):
   than 50 public tables.
 - Encrypted with `openssl cms` (AES-256) to the certificate `scripts/backup-cert.pem`. The plain dump is
   shredded on the runner; only the encrypted file and its SHA-256 are kept, as a workflow artifact for 30 days.
-- Files in the `shop-photos` bucket are not in the dump (only their list). There is one photo today.
+- Files in the `shop-photos` bucket are not in the dump (only their list). On 2026-12-24 the
+  list held 200 photos (35 MB): losing the bucket would lose them. Open gap.
 - Setup, once: repository secret `BACKUP_DATABASE_URL` = the Supabase **session** pooler URL (Supabase →
   Connect → Session pooler, port 5432).
 - **Key changed on 2026-12-24.** The first private key (2026-12-08) could not be found on the computer, so backups made
@@ -50,6 +51,28 @@ Actions → «Nightly backup» → Run workflow):
 
 First run 2026-12-08 (run 47975692214): 115 public tables, 1.6 MB encrypted; downloaded, checksum OK,
 decrypted with the private key to a valid `PGDMP` file. Not yet restored (waits for staging).
+
+### Restore drill, 2026-12-24 (isolated local database)
+
+Backup `ehlaqly-20261224-0026` (run 51472883069), the first one made with the new certificate, restored into an
+empty PostgreSQL 17.12 on the owner's computer (`127.0.0.1` only, no `pg_net` or `pg_cron`, so nothing could be
+sent). Neither staging nor production was written to. Checksum OK, opened with the new private key, restored in
+8 seconds.
+
+- Same as production, nothing missing or different: 211 tables, 1014 functions (body and security mode), run
+  rights on 986 functions, read and update rights on 1440 columns, row security, 39 policies, 186 triggers, 1197
+  constraints, 585 indexes.
+- Row counts of 201 tables (`public`, `auth`, `subscription_v2`): equal except `otp_codes` (171 / 170) and
+  `rate_hits` (2618 / 2602), which grew after the backup. Counts were compared, not the content of each row.
+- Used as each role: a visitor reads the plans and is refused `profiles`, `shops.invite_code` and
+  `admin_activity`; a signed-in person sees only their own profile.
+- Only error: «schema "public" already exists», expected.
+- Not covered: the app was not run on the restored database, and photo files are not in the backup.
+
+To repeat it on a plain PostgreSQL 17: create the Supabase roles (`anon`, `authenticated`, `service_role`,
+`authenticator`, `supabase_admin`, `supabase_auth_admin`, `supabase_storage_admin`, `dashboard_user` and the other
+`supabase_*` names), a database with the schema `extensions` holding `pgcrypto` and `uuid-ossp`, then one
+`pg_restore --no-owner` of the whole file. The grants come back with it. Delete the decrypted file afterwards.
 
 ### Restore drill, 2026-12-08
 

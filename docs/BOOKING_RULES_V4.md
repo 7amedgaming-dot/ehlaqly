@@ -84,7 +84,7 @@ Checked against the code, its tests and the launch log. «Works» means code and
 | Growth: campaigns, store page, web pages | partial | Sources of visits and new shops are counted (3.2). Installs from Google Play stay in Play Console (3.1) |
 | Trust: accounts, branches kept apart | works | L03, L05-12 |
 | Trust: backup | works | Nightly, and by hand before each production migration |
-| Trust: restore drill | open | Last one 2026-12-08; a new one before launch, L06-05 |
+| Trust: restore drill | works | 2026-12-24, into an isolated database, L06-05. Shop photo files are not in the backup |
 | Trust: errors and uptime watched | works | Sentry, `uptime.yml`, L06-01, L06-02, L06-04 |
 | Trust: speed, phone and computer | open | L04-11 and L04-13 done; the full pass is L05-17 |
 | Trust: privacy, deleting an account, support | works | L05-08, R8.12, R24.3 |
