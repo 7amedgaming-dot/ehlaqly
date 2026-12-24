@@ -3,6 +3,9 @@ export type AiRole = 'admin' | 'barber' | 'customer';
 /** One switch per role in the admin's «المفاتيح والصيانة». Missing = off. */
 export const aiFlag = (role: AiRole) => `ai_${role}`;
 
+/** «اسأل حمادة» in the help list opens the chat of the screen it is on. */
+export const ASK_EVENT = 'ehlaqly:ask-hamada';
+
 export type AiTurn = { role: 'user' | 'assistant'; content: string };
 /** Numbers the server read from the database, shown as they are under the model's words. */
 export type AiCard = { title: string; period?: string; rows: [label: string, value: string][] };

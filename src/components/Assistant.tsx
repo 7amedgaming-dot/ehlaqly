@@ -6,7 +6,7 @@ import Icon from '@/components/Icon';
 import { usePrefs } from '@/lib/prefs-context';
 import { useSession } from '@/lib/session';
 import { call, sb } from '@/lib/sb';
-import { aiFlag, type AiAction, type AiReply, type AiRole } from '@/lib/ai';
+import { aiFlag, ASK_EVENT, type AiAction, type AiReply, type AiRole } from '@/lib/ai';
 
 type Line = { role: 'user' | 'assistant'; content: string; more?: AiReply };
 
@@ -21,14 +21,21 @@ const TRY: Record<AiRole, string[]> = {
   customer: ['رشحلي حلاق قريب وسعره كويس', 'فاضل كام على دوري؟', 'إزاي أحجز ميعاد؟'],
 };
 
-/** «حمادة», the face and name of Ehlaqly AI (owner 2026-12-24): the floating button and the chat. Hidden until the admin turns on this role's switch. */
-export default function Assistant({ role, shop }: { role: AiRole; shop?: string }) {
+/** «حمادة», the face and name of Ehlaqly AI (owner 2026-12-24): the floating button and the chat. Hidden until the admin turns on this role's switch.
+ * It floats on every admin screen, and only in the account for a customer or a barber (owner 2026-12-24): `button` off
+ * hides the button but keeps the conversation. */
+export default function Assistant({ role, shop, button = true }: { role: AiRole; shop?: string; button?: boolean }) {
   const { ai, t } = usePrefs();
   const [open, setOpen] = useState(false);
   const [lines, setLines] = useState<Line[]>([]);   // shortcut: lives until the page is reloaded, saved history needs its own table
+  useEffect(() => {
+    const show = () => setOpen(true);
+    window.addEventListener(ASK_EVENT, show);
+    return () => window.removeEventListener(ASK_EVENT, show);
+  }, []);
   if (!ai?.includes(aiFlag(role))) return null;
   return <>
-    <button type="button" className="ai-fab" onClick={() => setOpen(true)} aria-label={t('اسأل حمادة')} title={t('اسأل حمادة')}><Hamada role={role} size={58} /></button>
+    {button && <button type="button" className="ai-fab" onClick={() => setOpen(true)} aria-label={t('اسأل حمادة')} title={t('اسأل حمادة')}><Hamada role={role} size={58} /></button>}
     {open && <Chat role={role} shop={shop} lines={lines} setLines={setLines} onClose={() => setOpen(false)} />}
   </>;
 }

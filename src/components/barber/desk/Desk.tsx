@@ -347,8 +347,7 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     <ReceiptHeader.Provider value={acc?.receipt_header ?? ''}>
     <ReceiptSettings.Provider value={{ address: acc?.receipt_address ?? '', footer: acc?.receipt_footer ?? '', paper: acc?.paper ?? '80' }}>
     <BookingChatSheet />
-    {/* the cashier screen keeps its own buttons at the bottom */}
-    {tab !== 'pos' && <Assistant key={shop.id} role="barber" shop={shop.id} />}
+    <Assistant key={shop.id} role="barber" shop={shop.id} button={tab === 'more'} />
     <div ref={deskBox} className={`desk${tab === 'pos' ? ' wide' : ''}${simple ? ' simple' : ''}`}>
       <DeskNav tab={tab} setTab={setTab} items={barItems} badge={reqs.length} sections={sections}
         favorites={favorites.filter(m => !bar.includes(m.k))} sub={tab === 'shop' ? shopTabs : []} section={section} setSection={setSection} marketing={marketing} />
