@@ -29,6 +29,7 @@ import { track } from '@/lib/pixel';
 import ShopMap from '@/components/shop/ShopMap';
 import { directionsUrl } from '@/lib/maps';
 import { approximate } from '@/lib/location';
+import { scrollMotion } from '@/lib/prefs';
 
 type Svc = { key: string; name: string; duration_min: number; price: number; category?: string | null };
 export type PublicShop = {
@@ -277,7 +278,7 @@ export default function LiveShop({ slug, initial, initialWeek }: { slug: string;
   const goStep = (n: BookStep) => {
     if (!canReach(n, { when, slotOk: !!chosenSlotAvailable })) return;
     setStep(n); setErr(null);
-    requestAnimationFrame(() => document.getElementById('book')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    requestAnimationFrame(() => document.getElementById('book')?.scrollIntoView({ behavior: scrollMotion(), block: 'start' }));
   };
   const send = async () => {
     if (submitting.current) return;
@@ -343,7 +344,7 @@ export default function LiveShop({ slug, initial, initialWeek }: { slug: string;
     } catch { /* the customer closed the share sheet */ }
   };
   const nextPhoto = () => {
-    document.getElementById('shop-photos')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById('shop-photos')?.scrollIntoView({ behavior: scrollMotion(), block: 'start' });
     if (gallery.length > 1) setPhoto((i) => (i + 1) % gallery.length);
   };
 

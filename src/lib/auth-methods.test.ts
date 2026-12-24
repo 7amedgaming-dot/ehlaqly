@@ -141,7 +141,7 @@ describe('POST /api/signin', () => {
     fake.grant.mockResolvedValueOnce('wrong');
     const bad = await POST(req({ phone: '+201001234567', password: 'nope00' }));
     expect(bad.status).toBe(400);
-    expect((await bad.json()).error).toBe('الرقم أو كلمة السر مش مظبوطين.');
+    expect((await bad.json()).error).toBe('الرقم أو كلمة السر مش مظبوطين. لو أول مرة تدخل، اعمل حساب جديد الأول.');
   });
 
   it('a phone linked to a Google / e-mail account signs in to that account', async () => {
