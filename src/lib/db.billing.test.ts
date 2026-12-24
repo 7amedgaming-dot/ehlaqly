@@ -14922,7 +14922,8 @@ describe('saved chats with Hamada (20261224200627_ai_saved_chats.sql)', () => {
   it('keeps the newest 50 chats and the last 60 lines, and exports them', async () => {
     await as(B); await db.query('delete from ai_chats where profile_id = $1', [B]);
     let c = '';
-    for (let i = 1; i <= 52; i++) c = await save(null, `سؤال ${i}`);
+    // the test database counts time in milliseconds: two chats in the same one have no order
+    for (let i = 1; i <= 52; i++) { c = await save(null, `سؤال ${i}`); await new Promise((r) => setTimeout(r, 3)); }
     const all = await mine();
     expect(all).toHaveLength(50); expect(all[0].title).toBe('سؤال 52'); expect(all.at(-1)!.title).toBe('سؤال 3');
     for (let i = 1; i <= 31; i++) await save(c, `كمان ${i}`);
