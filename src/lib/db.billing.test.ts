@@ -7637,6 +7637,9 @@ describe('FAQ help bot and support contacts (R24.1–R24.3)', () => {
     expect(qs(await list('barber', 'startup'))).toEqual(qs(await list('barber', 'start')));
     expect(await one(`select a_ar like '%صورة التحويل%' and a_ar not like '%رقم العملية%' as ok from faq where q_ar = 'إزاي أدفع الاشتراك؟'`))
       .toEqual({ ok: true });
+    // L05-14: no answer promises a free month; the free period's length lives in the plans, not in a text
+    expect((await db.query(`select q_ar from faq where a_ar ~ 'شهر مجاني' or q_ar ~ 'شهر مجاني' or coalesce(q_en, '') || coalesce(a_en, '') ~* 'free month|first month is free'`)).rows).toEqual([]);
+    expect(await one(`select a_ar like '%شاشة الاشتراك%' and a_en like '%plan screen%' as ok from faq where q_ar = 'فيه فترة مجانية؟' and active`)).toEqual({ ok: true });
     expect(await one(`select a_ar like '%حجوزات إضافية%' as ok from faq where q_ar = 'خلصت عدد الزباين اللي في باقتي، أعمل إيه؟'`))
       .toEqual({ ok: true });
   });
