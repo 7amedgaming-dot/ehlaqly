@@ -186,3 +186,26 @@ it('every barber tool works on the made-up shop, and only the public help and pl
   const { card } = await runTool(c, 'get_shop_profit', '{}');
   expect(card!.rows.map(([, v]) => v)).not.toContain('0 ج');
 });
+
+describe('what the admin found while trying the other two', () => {
+  it('never says an expense is saved while it waits for the press', async () => {
+    models(wants('add_expense', { category: 'كهرباء', amount: 500 }), says('تم تسجيل مصروف كهرباء 500 جنيه.\nاقتراحات: كام مبيعاتي؟'));
+    const r = await ask(ctx('barber', undefined, { shop: DEMO_SHOP, db: demoDb({} as SupabaseClient) }), q('سجل مصروف كهرباء 500 جنيه'), '');
+    expect(r).toMatchObject({ reply: 'جهّزت المصروف، ولسه ما اتسجلش. راجعه ودوس «سجّل».', followups: [], actions: [{ amount: 500 }] });
+  });
+  it('answers «how do I» from the help, and leaves other questions alone', async () => {
+    const faq = () => [{ q_ar: 'إزاي أحجز؟', a_ar: 'افتح المحل ودوس احجز دورك.' }];
+    let sent = models(says('افتح المحل.'));
+    await ask(ctx('customer', faq), q('إزاي أحجز ميعاد؟'), '');
+    expect(sent[0].body.messages[0].content).toContain('دوس احجز دورك');
+    sent = models(says('تمام.'));
+    await ask(ctx('customer', faq), q('فاضل كام على دوري؟'), '');
+    expect(sent[0].body.messages[0].content).not.toContain('دوس احجز دورك');
+  });
+  it('drops offers and questions no tool can answer', async () => {
+    models(says('رد\nاقتراحات: تحب تعرف المواعيد؟ | كام حجز اتلغى الشهر ده؟ | إيه أكتر خدمة اتباعت؟'));
+    expect((await ask(ctx('barber'), q('مبيعاتي؟'), ''))!.followups).toEqual(['إيه أكتر خدمة اتباعت؟']);
+    models(says('رد\nاقتراحات: كام حجز اتلغى الشهر ده؟'));
+    expect((await ask(ctx('admin'), q('الأداء؟'), ''))!.followups).toEqual(['كام حجز اتلغى الشهر ده؟']);
+  });
+});
