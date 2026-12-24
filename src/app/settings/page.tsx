@@ -12,6 +12,7 @@ import { DEFAULT_PREFS, PHONE_FRAME, RADII, inPhoneFrame, notifyOn, readView, wr
 import AccountType from '@/components/AccountType';
 import { HOME_OF } from '@/lib/auth';
 import LinkWays from '@/components/LinkWays';
+import Assistant from '@/components/Assistant';
 import FollowUs from '@/components/FollowUs';
 import { playTone } from '@/lib/sound';
 
@@ -204,6 +205,7 @@ export default function SettingsPage() {
         <button className="btn sm ghost" style={{ width: 'auto' }} onClick={() => router.push(me.role ? HOME_OF[me.role] : '/')}><Icon name="arrowBack" size={18} />{t('رجوع')}</button>
       </div></header>
       <main id="main" tabIndex={-1} className="dash-inner dash-body grid gap-3" style={{ maxWidth: 640 }}>{me.role === 'admin' && <LinkWays />}<Settings />{me.role === 'admin' && <FollowUs />}</main>
+      {me.role === 'admin' && <Assistant role="admin" />}
     </div>
   );
 }
