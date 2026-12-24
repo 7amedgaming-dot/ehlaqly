@@ -37,7 +37,7 @@
 ### 👤 Customer
 | Screen | What they see / do |
 |---|---|
-| **Home** | Current booking, nearest open barber, nearby shops. Asks for the location on every new open; an area can be chosen instead |
+| **Home** | Current booking, nearest open barber, nearby shops. Asks for the location only while it is off; an area can be chosen instead |
 | **Search** | By shop name, area, service or shop code; distance circles and filters |
 | **Shop page** (`/s/<slug>`) | Photos, prices, hours, barbers, reviews. **Booking:** now (queue) or a time slot (half-hour slots, up to two weeks ahead), up to 5 people each with their own services, optional barber and haircut style |
 | **Barber page** (`/b/<id>`) | One barber's profile and "book with …" |
