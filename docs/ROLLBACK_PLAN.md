@@ -40,7 +40,10 @@ Actions → «Nightly backup» → Run workflow):
 - Files in the `shop-photos` bucket are not in the dump (only their list). There is one photo today.
 - Setup, once: repository secret `BACKUP_DATABASE_URL` = the Supabase **session** pooler URL (Supabase →
   Connect → Session pooler, port 5432).
-- **The private key** was made on 2026-12-08 at `D:\ehlaqly-backup-key\backup-private-key.pem`, outside the
+- **Key changed on 2026-12-24.** The first private key (2026-12-08) could not be found on the computer, so backups made
+  before the change cannot be opened unless it turns up. The certificate now in the repository has the SHA-256
+  fingerprint `6D:C3:B2:13 … 54:07:D6`.
+- **The private key** was made on 2026-12-24 at `D:\ehlaqly-backup-key\backup-private-key.pem`, outside the
   repository. Without it no backup can be opened. Keep two copies off this computer (USB and a private
   cloud folder), never in GitHub. If it is lost, make a new pair and replace `scripts/backup-cert.pem`;
   older backups stay unreadable.
