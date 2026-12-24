@@ -3150,6 +3150,36 @@ describe('admin tools: numbers, all shops, badge, reviews, payments', () => {
     } finally { await db.query('rollback'); }
   });
 
+  it('keeps the home card order per admin, and for nobody else (Admin 4.0, 4.1ب)', async () => {
+    const OTHER = '00000000-0000-4000-8000-0000004a1b01';
+    await as(null); await db.query('begin');
+    try {
+      const refused = async (sql: string, args: unknown[] = []) => {
+        await db.query('savepoint s'); const m = await fails(sql, args); await db.query('rollback to savepoint s'); return m;
+      };
+      const read = async () => (await one<{ l: unknown }>('select admin_kpi_layout() as l'))!.l;
+      await as(OWNER);
+      expect(await refused('select admin_kpi_layout()')).toMatch(/مش مسموح/);
+      expect(await refused(`select admin_kpi_layout_save('{"order":[],"hidden":[]}')`)).toMatch(/مش مسموح/);
+      expect(await one(`select has_function_privilege('anon','admin_kpi_layout()','execute') as r, has_function_privilege('anon','admin_kpi_layout_save(jsonb)','execute') as w,
+        has_function_privilege('authenticated','admin_kpi_layout_save(jsonb)','execute') as staff, has_table_privilege('authenticated','admin_prefs','select') as t`))
+        .toEqual({ r: false, w: false, staff: true, t: false });
+      await as(ADMIN);
+      expect(await read()).toBeNull();
+      await db.query(`select admin_kpi_layout_save('{"order":["bookings"],"hidden":[]}')`);
+      await db.query(`select admin_kpi_layout_save('{"order":["live"],"hidden":["trial"]}')`);
+      expect(await read()).toEqual({ order: ['live'], hidden: ['trial'] });
+      for (const bad of [null, '[]', '{}', '{"order":[]}', '{"order":"x","hidden":[]}', '{"order":[],"hidden":[],"more":1}', JSON.stringify({ order: ['x'.repeat(2000)], hidden: [] })]) {
+        expect(await refused('select admin_kpi_layout_save($1::jsonb)', [bad])).toMatch(/ترتيب الكروت/);
+      }
+      await as(null);
+      await db.query('insert into auth.users (id) values ($1) on conflict do nothing', [OTHER]);
+      await db.query(`insert into profiles (id, role, full_name) values ($1, 'admin', 'أدمن تاني') on conflict (id) do update set role = 'admin'`, [OTHER]);
+      await as(OTHER);
+      expect(await read()).toBeNull();
+    } finally { await db.query('rollback'); }
+  });
+
   it('leaves the 0159999 test accounts and their shops out of the numbers and the shop list', async () => {
     await as(ADMIN);
     const before = (await one<{ s: { shops: number } }>(`select admin_stats(7) as s`))!.s.shops;
