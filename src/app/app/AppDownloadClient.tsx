@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState, type ReactNode } from 'react';
 import { isAndroid, isIos, promptPwaInstall } from '@/components/InstallApp';
+import { scrollMotion } from '@/lib/prefs';
 
 /** The /app page is Arabic only (like the SEO pages): every label here comes from the server page as a prop. */
 
@@ -34,7 +35,7 @@ export function PwaInstallButton({ children, stepsId }: { children: ReactNode; s
   const click = async () => {
     setBusy(true);
     try {
-      if (!await promptPwaInstall()) document.getElementById(stepsId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (!await promptPwaInstall()) document.getElementById(stepsId)?.scrollIntoView({ behavior: scrollMotion(), block: 'start' });
     } finally { setBusy(false); }
   };
   return <button type="button" className="btn lg dl-big" disabled={busy} onClick={() => void click()}>{children}</button>;
