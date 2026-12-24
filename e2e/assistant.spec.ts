@@ -162,3 +162,29 @@ for (const width of [320, 1280]) test(`a saved chat opens again, carries on, and
   await chat.getByRole('button', { name: 'المحادثات السابقة' }).click();   // the deleted chat was the open one
   await expect(chat.getByText('أهلاً بيك، أنا حمادة')).toBeVisible();
 });
+
+for (const view of ['barber', 'customer'] as const) test(`the admin tries the ${view}'s assistant from the preview, and nothing is saved`, async ({ context, page }) => {
+  const calls: string[] = [], asked: { role: string; preview: boolean }[] = [];
+  await useFixture(context, 'admin', (name, route) => {
+    calls.push(name);
+    if (name === 'app_flags') return route.fulfill({ json: { ai_admin: { on: true } } });
+    if (name === 'platform_me') return route.fulfill({ json: { role: 'admin', perms: ['stats'], aal_ok: true } });
+    if (name === 'plans_public') return route.fulfill({ json: [{ key: 'pro', name: 'Pro', mode: 'system', tier: 2, features: ['requests', 'pos', 'queue', 'accounts', 'reports'] }] });
+    if (Object.hasOwn(adminReplies, name)) return route.fulfill({ json: adminReplies[name] });
+  });
+  await context.route('**/api/ai/chat', async (route) => { asked.push(route.request().postDataJSON()); await route.fulfill({ json: { ...answer, actions: view === 'barber' ? [{ kind: 'expense', shop: 'demo', category: 'power', categoryName: 'كهرباء', amount: 500, note: '' }] : [] } }); });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openFixture(page, `/admin/preview/${view}`);
+  await page.locator('.ai-fab').click();
+  const chat = page.getByRole('dialog', { name: 'حمادة' });
+  await expect(chat.getByText('تجربة للأدمن بس')).toBeVisible();
+  await expect(chat.getByRole('button', { name: 'المحادثات السابقة' })).toHaveCount(0);
+  await chat.getByRole('textbox').fill('سؤال');
+  await chat.getByRole('button', { name: 'ابعت', exact: true }).click();
+  await expect(chat.getByText('32,600 ج')).toBeVisible();
+  expect(asked[0]).toMatchObject({ role: view, preview: true });
+  await expect(chat.getByText('أرقام تجريبية', { exact: true })).toHaveCount(view === 'barber' ? 1 : 0);
+  if (view === 'barber') await expect(chat.getByRole('button', { name: 'سجّل' })).toBeDisabled();
+  if (process.env.SHOTS) await page.waitForTimeout(600).then(() => page.screenshot({ path: `${process.env.SHOTS}/ai-try-${view}.png` }));
+  expect(calls.filter((x) => x.startsWith('ai_chat') || x === 'acc_expense_add')).toEqual([]);
+});
