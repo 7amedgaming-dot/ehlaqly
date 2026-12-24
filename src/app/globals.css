@@ -2047,3 +2047,42 @@ html[dir] .account-disclosure[open] > .account-row .account-arrow { transform: r
 
 .play-banner { display: grid; gap: 8px; }
 .play-banner p { margin: 0; }
+
+/* ---------- Ehlaqly AI: the floating button and its chat ---------- */
+.ai-fab { position: fixed; inset-inline-end: 16px; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); z-index: 35; width: 54px; height: 54px; display: grid; place-items: center;
+  border-radius: 50%; border: 1px solid rgb(255 255 255 / .35); color: var(--accent-ink); background: var(--accent); box-shadow: var(--sh-3); cursor: pointer; transition: transform .2s var(--ease-out); }
+.ai-fab:active { transform: scale(.94); }
+/* a page with its own bar above the tabs keeps its buttons free */
+body:has(.book-sticky) .ai-fab, body:has(.save-bar) .ai-fab { bottom: calc(160px + env(safe-area-inset-bottom, 0px)); }
+.ai-sheet { width: min(560px, 100%); height: min(760px, 92dvh); display: flex; flex-direction: column; gap: 10px; padding: 14px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: color-mix(in srgb, var(--bg) 96%, transparent); -webkit-backdrop-filter: saturate(1.6) blur(22px); backdrop-filter: saturate(1.6) blur(22px);
+  border: 1px solid var(--line); border-radius: 24px 24px 0 0; box-shadow: var(--sh-3); }
+.ai-sheet p { margin: 0; }
+.ai-head { display: flex; align-items: center; gap: 10px; }
+.ai-title { flex: 1; min-width: 0; display: grid; }
+.ai-head .btn { flex: none; width: auto; }
+.ai-msg.ai-wait { display: flex; align-items: center; }
+.ai-mark { display: grid; place-items: center; width: 42px; height: 42px; flex: none; border-radius: 13px; background: var(--accent); color: var(--accent-ink); }
+.ai-log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; }
+.ai-msg { align-self: flex-start; max-width: 92%; display: grid; gap: 8px; padding: 10px 14px; border-radius: 18px; border-end-start-radius: 6px; background: var(--surface); border: 1px solid var(--line); overflow-wrap: anywhere; }
+.ai-msg, .ai-msg > p { white-space: pre-wrap; }
+.ai-msg.mine { align-self: flex-end; background: var(--accent); color: var(--accent-ink); border-color: transparent; border-radius: 18px; border-end-end-radius: 6px; }
+.ai-msg .link-btn { justify-self: start; }
+.ai-card { display: grid; gap: 8px; padding: 10px 12px; border-radius: 14px; background: var(--surface-2); white-space: normal; }
+.ai-card dl { margin: 0; display: grid; gap: 6px; }
+.ai-card dl > div { display: flex; justify-content: space-between; gap: 12px; }
+.ai-card dt { color: var(--muted); } .ai-card dd { margin: 0; font-weight: 700; }
+.ai-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ai-chips .chip { white-space: normal; text-align: start; }
+.ai-form { display: flex; gap: 8px; } .ai-form .input { flex: 1; min-width: 0; } .ai-form .btn { flex: none; width: auto; }
+.ai-note { font-size: 12px; }
+.ai-dots { display: inline-flex; gap: 4px; margin-inline-end: 8px; }
+.ai-dots i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: ai-dot 1s infinite alternate; }
+.ai-dots i:nth-child(2) { animation-delay: .2s; } .ai-dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes ai-dot { from { opacity: .25; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ai-dots i { animation: none; } .ai-fab { transition: none; } }
+@media (min-width: 768px) {
+  .ai-fab { bottom: 28px; inset-inline-end: 28px; }
+  .sheet-back:has(> .ai-sheet) { align-items: center; }
+  .ai-sheet { border-radius: 24px; }
+}

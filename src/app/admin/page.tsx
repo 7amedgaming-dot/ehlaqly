@@ -12,6 +12,7 @@ import AdminPayments from '@/components/AdminPayments';
 import { call, sb, sbAvailable } from '@/lib/sb';
 import HomeLogo from '@/components/HomeLogo';
 import HeaderTools from '@/components/HeaderTools';
+import Assistant from '@/components/Assistant';
 import AdminSecurity, { MfaCode } from '@/components/AdminSecurity';
 import { can, platformMe, type PlatformMe, type PlatformPerm } from '@/lib/platform';
 import { Loading } from '@/components/ui';
@@ -216,6 +217,7 @@ function AdminPage() {
           {tab === 'security' && <AdminSecurity me={me} reload={reload} />}
         </Suspense>}
       </main>
+      {me?.aal_ok && <Assistant role="admin" />}
       {detailShop && me?.aal_ok && <Suspense fallback={null}><AdminShopDetail shop={detailShop} onClose={() => setDetailShop(null)} /></Suspense>}
     </div>
   );
