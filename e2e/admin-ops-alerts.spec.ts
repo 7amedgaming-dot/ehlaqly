@@ -20,7 +20,7 @@ test('urgent tasks alert from the saved number, and the platform team can change
   });
   await page.setViewportSize({ width: 320, height: 900 });
   await openFixture(page, '/admin#home');
-  const tasks = page.getByRole('region', { name: 'مهام عاجلة' });
+  const tasks = page.getByRole('region', { name: 'قرارات النهارده' });
   await expect(tasks.locator('.kpi.warn')).toHaveCount(1);
   await expect(tasks.locator('.kpi').first()).toHaveAttribute('data-task', 'payments_waiting');
   await tasks.getByText('ظبّط التنبيهات', { exact: true }).click();
