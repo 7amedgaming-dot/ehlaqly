@@ -92,7 +92,8 @@ const TOOLS: Record<string, Tool> = {
     async run(c, a) {
       const p = period(c, a), d = await rpc(c, 'admin_books', p);
       return {
-        data: { ...pick(d, ['revenue_egp', 'net_revenue_egp', 'refunds_egp', 'discounts_egp', 'expenses', 'profit_egp', 'mrr_egp', 'arr_egp', 'invoices', 'by_month', 'by_plan', 'by_method']), expenses_by_category: list(d.expenses_by_category).slice(0, 12) },
+        data: { ...pick(d, ['revenue_egp', 'net_revenue_egp', 'refunds_egp', 'discounts_egp', 'expenses', 'profit_egp', 'mrr_egp', 'arr_egp', 'by_month', 'by_plan', 'by_method']), paid_subscription_invoices: d.invoices, expenses_by_category: list(d.expenses_by_category).slice(0, 12),
+          note: 'الإيرادات = فواتير اشتراك المحلات اللي اتدفعت في الفترة. لو صفر يبقى مفيش محل دفع اشتراك في الفترة دي.' },
         card: { title: 'حسابات احلقلي', period: span(p), rows: [['الإيرادات', egp(d.revenue_egp)], ['المصروفات', egp(d.expenses)], ['صافي الربح', egp(d.profit_egp)]] },
         links: [{ label: 'السيستم', href: '/admin#books' }],
       };
@@ -160,7 +161,11 @@ const TOOLS: Record<string, Tool> = {
     async run(c, a) {
       const p = period(c, a), d = await rpc(c, 'admin_booking_report', p);
       return {
-        data: pick(d, ['total', 'by_status', 'by_source', 'cancel_pct', 'no_show_pct', 'avg_wait_min', 'late_now']),
+        data: {
+          ...pick(d, ['total', 'by_status', 'by_source', 'cancel_pct', 'no_show_pct', 'avg_wait_min', 'late_now']),
+          // the reason a barber typed can name a customer, so it stays on the booking's page
+          note: 'rejected = الحلاق رفض، expired = وقت الطلب خلص من غير رد من الحلاق، cancelled = اتلغى. أسباب الرفض والإلغاء مش في التقرير ده: قول إنها مكتوبة في تفاصيل كل حجز في صفحة الحجوزات، ومتخمنهاش.',
+        },
         card: { title: 'الحجوزات', period: span(p), rows: [['الكل', n(d.total)], ['نسبة الإلغاء', `${n(d.cancel_pct)}%`], ['نسبة الغياب', `${n(d.no_show_pct)}%`]] },
         links: [{ label: 'الحجوزات', href: '/admin#bookings' }],
       };
