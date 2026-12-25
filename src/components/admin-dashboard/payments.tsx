@@ -6,7 +6,7 @@ import Icon from '@/components/Icon';
 import AdminTransferReceipt from '@/components/AdminTransferReceipt';
 import { call } from '@/lib/sb';
 import { latinDigits } from '@/lib/format';
-import { useAdmin, n, day } from './shared';
+import { n, day } from './shared';
 import { askConfirm } from '@/components/Dialogs';
 import { cairoToday } from '@/lib/admin-period';
 
@@ -21,7 +21,6 @@ const PAY_PILL: Record<string, string> = { paid: 'ok', waiting: 'warn', proof_ne
 /** The payments review centre (Admin 2.0 §13): every Vodafone Cash / InstaPay payment, by status, dates and search, with CSV export. */
 export function AdminPaymentHistory({ monthPaid = false, paidFrom = '', paidTo = '' }: { monthPaid?: boolean; paidFrom?: string; paidTo?: string }) {
   const t = useT();
-  const ok = useAdmin();
   const [list, setList] = useState<Pay[] | null>(null);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [status, setStatus] = useState(monthPaid || paidFrom || paidTo ? 'paid' : '');
@@ -33,8 +32,7 @@ export function AdminPaymentHistory({ monthPaid = false, paidFrom = '', paidTo =
     void call<{ counts: Record<string, number>; items: Pay[] }>('admin_payments_search', { p_status: status || null, p_from: from || null, p_to: to || null, p_q: q.trim() || null, p_limit: 300 })
       .then((r) => { setList(r.items); setCounts(r.counts); }).catch(softFail(setList, []));
   }, [status, from, to, q]);
-  useEffect(() => { if (!ok) return; const h = setTimeout(load, 300); return () => clearTimeout(h); }, [ok, load]);
-  if (!ok) return null;
+  useEffect(() => { const h = setTimeout(load, 300); return () => clearTimeout(h); }, [load]);
   const label = (k: string) => t(PAY_STATES.find(([v]) => v === k)?.[1] ?? k);
   const total = Object.values(counts).reduce((x, y) => x + y, 0);
   const exportCsv = () => {

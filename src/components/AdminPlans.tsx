@@ -3,7 +3,7 @@ import type React from 'react';
 import { useT } from '@/lib/prefs-context';
 import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
-import { call, sbAvailable, whoami } from '@/lib/sb';
+import { call, sbAvailable } from '@/lib/sb';
 import { onlyDigits } from '@/lib/format';
 import { uiLocale } from '@/lib/i18n';
 
@@ -44,8 +44,6 @@ export default function AdminPlans() {
 
   const load = useCallback(async () => {
     try {
-      const me = await whoami();
-      if (!me?.is_admin) { setOk(false); return; }
       setOk(true);
       const list = await call<Plan[]>('admin_plans');
       setPlans(list);

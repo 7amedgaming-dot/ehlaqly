@@ -12,7 +12,7 @@ import { call, sb, type RpcName } from '@/lib/sb';
 import { latinDigits } from '@/lib/format';
 import { bookingWhatsApp } from '@/lib/phone';
 import { downloadCsv, toCsv } from '@/components/barber/acc-lib';
-import { useAdmin, n, day } from './shared';
+import { n, day } from './shared';
 import OutsidePayment from './outside-payment';
 
 /* ============================================================ all shops */
@@ -27,7 +27,6 @@ export const STATE: Record<string, string> = { trial: 'فترة مجانية', a
 
 export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, canMoney = false, canPurge = false, initialFilter = '', from = '', to = '' }: { canFeature: boolean; canEdit: boolean; canSupport: boolean; canPlans?: boolean; canMoney?: boolean; canPurge?: boolean; initialFilter?: string; from?: string; to?: string }) {
   const tr = useT();
-  const ok = useAdmin();
   const [q, setQ] = useState('');
   const [hot, setHot] = useState(false);
   // filter, order and page the list on this screen (admin_shops already returns every match)
@@ -60,8 +59,7 @@ export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, 
     .sort((a, b) => order === 'bookings' ? b.bookings_30d - a.bookings_30d : order === 'rating' ? Number(b.rating_avg) - Number(a.rating_avg)
       : order === 'name' ? a.name.localeCompare(b.name, 'ar') : b.created_at.localeCompare(a.created_at));
   const load = useCallback(() => call<Shop[]>('admin_shops', { p_q: q }).then(setList).catch((e) => setMsg((e as Error).message)), [q]);
-  useEffect(() => { if (!ok) return; const t = setTimeout(load, 300); return () => clearTimeout(t); }, [ok, load]);
-  if (!ok) return ok === null ? <Loading /> : null;
+  useEffect(() => { const t = setTimeout(load, 300); return () => clearTimeout(t); }, [load]);
   const run = async (fn: RpcName, args: Record<string, unknown>) => { try { await call(fn, args); await load(); } catch (e) { setMsg((e as Error).message); } };
   const setControl = async (shop: Shop, action: 'suspend' | 'restore' | 'hide' | 'show') => {
     const needsReason = action === 'suspend' || action === 'restore';

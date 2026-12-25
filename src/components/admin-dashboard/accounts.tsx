@@ -1,11 +1,10 @@
 'use client';
 import { useT } from '@/lib/prefs-context';
 import AdminAccountDetail from '@/components/AdminAccountDetail';
-import { Loading } from '@/components/ui';
 import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call, sb } from '@/lib/sb';
-import { useAdmin, n, day } from './shared';
+import { n, day } from './shared';
 
 /* ============================================================ deleting a barber's or shop owner's account */
 type OwnedShop = { id: string; name: string; is_verified: boolean; live_bookings: number; team: number; pending_invoices: number; paid_invoices: number; receipts: number };
@@ -23,7 +22,6 @@ type Deleted = { already: boolean; bookings_cancelled?: number; invoices_voided?
  */
 export function AdminAccounts({ canSuspend = false }: { canSuspend?: boolean }) {
   const tr = useT();
-  const ok = useAdmin();
   const [q, setQ] = useState('');
   const [list, setList] = useState<Account[] | null>(null);
   const [requests, setRequests] = useState<DeletionRequest[]>([]);
@@ -37,9 +35,8 @@ export function AdminAccounts({ canSuspend = false }: { canSuspend?: boolean }) 
     if (q.trim().length < 2) { setList(null); return Promise.resolve(); }
     return call<Account[]>('admin_accounts', { p_q: q }).then(setList).catch((e) => setMsg({ ok: false, text: (e as Error).message }));
   }, [q]);
-  useEffect(() => { if (!ok) return; const t = setTimeout(load, 300); return () => clearTimeout(t); }, [ok, load]);
-  useEffect(() => { if (ok) void loadRequests(); }, [ok, loadRequests]);
-  if (!ok) return ok === null ? <Loading /> : null;
+  useEffect(() => { const t = setTimeout(load, 300); return () => clearTimeout(t); }, [load]);
+  useEffect(() => { void loadRequests(); }, [loadRequests]);
 
   const erase = async (a: Account) => {
     setBusy(true); setMsg(null);
