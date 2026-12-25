@@ -13,6 +13,7 @@ export const adminReplies: Record<string, unknown> = {
   admin_stats: { shops: 60, verified: 52, customers: 1200, bookings_today: 40, bookings_7d: 300, revenue_month: 12000 },
   admin_shops: [shopRow, { ...shopRow, id: '00000000-0000-0000-0000-0000000000a2', shop_code: 1043, admin_hidden: true }],
   admin_pending_shops: [],
+  admin_alerts: { checked_at: at, items: [{ key: 'areas_empty', level: 1, value: 2, base: null, detail: ['التجمع الخامس، القاهرة الجديدة', 'الشيخ زايد'], assignee: null, assignee_name: null, note: '', closed: false, closed_until: null }] },
   admin_bookings: { items: [booking, { ...booking, id: '00000000-0000-0000-0000-0000000000b3', status: 'requested' }], hasMore: true },
   admin_booking_report: { total: 300, by_status: { booked: 120, done: 150, cancelled: 30 }, by_source: { app: 200, desk: 100 }, cancel_pct: 10,
     no_show_pct: 3, avg_wait_min: 14, late_now: 2, by_day: [{ day: '2026-12-09', n: 40, done: 30 }, { day: '2026-12-10', n: 50, done: 41 }] },

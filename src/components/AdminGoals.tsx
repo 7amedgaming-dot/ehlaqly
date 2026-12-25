@@ -6,7 +6,7 @@ import { uiLocale } from '@/lib/i18n';
 import { useT } from '@/lib/prefs-context';
 import { call } from '@/lib/sb';
 
-const LABELS: Record<string, string> = { shops_new: 'محلات جديدة', shops_paid: 'محلات دفعت اشتراك', customers_new: 'زباين جدد', bookings: 'طلبات حجز من التطبيق',
+export const GOAL_LABELS: Record<string, string> = { shops_new: 'محلات جديدة', shops_paid: 'محلات دفعت اشتراك', customers_new: 'زباين جدد', bookings: 'طلبات حجز من التطبيق',
   revenue: 'إيراد محصّل (جنيه)', profit: 'نتيجة التشغيل (جنيه)', expenses: 'مصروفات (جنيه)، ما تزيدش عن' };
 // money that is booked on one day of the month: a straight line to the end of the month would mislead
 const NO_ESTIMATE = ['profit', 'expenses'];
@@ -37,7 +37,7 @@ export default function AdminGoals() {
     } catch (e) { setMsg({ ok: false, t: (e as Error).message }); } finally { setBusy(false); }
   };
   const row = ({ key, actual, target }: Item) => {
-    const label = t(LABELS[key] ?? key), limit = key === 'expenses';
+    const label = t(GOAL_LABELS[key] ?? key), limit = key === 'expenses';
     const pct = target ? Math.round((actual / target) * 100) : null;
     const over = limit && target !== null && actual > target;
     const guess = now && target && d.passed >= 0.2 && !NO_ESTIMATE.includes(key) ? Math.round(actual / d.passed) : null;
@@ -62,7 +62,7 @@ export default function AdminGoals() {
       </div>
       <small className="muted">{now ? t('فاضل {n} يوم في الشهر بعد النهارده.', { n: n(d.left) }) : t('شهر خلص، والأهداف هي اللي كانت سارية وقتها.')}</small>
       {!form ? d.items.map(row) : <form className="grid gap-2" noValidate onSubmit={(e) => { e.preventDefault(); void save(); }}>
-        {d.items.map(({ key }) => <label key={key} className="between small"><span>{t(LABELS[key] ?? key)}</span>
+        {d.items.map(({ key }) => <label key={key} className="between small"><span>{t(GOAL_LABELS[key] ?? key)}</span>
           <input className="input sm" style={{ width: 120, flexShrink: 0 }} type="number" inputMode="numeric" min={1} value={form[key]} placeholder={t('مفيش هدف')}
             onChange={(e) => { setForm({ ...form, [key]: e.target.value }); setMsg(null); }} /></label>)}
         <small className="muted">{t('الهدف شهري، وبيفضل ساري كل شهر لحد ما تغيّره. سيبه فاضي لو مش عايز هدف.')}</small>
