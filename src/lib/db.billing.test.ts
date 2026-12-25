@@ -14944,6 +14944,31 @@ describe('saved chats with Hamada (20261224200627_ai_saved_chats.sql)', () => {
   });
 });
 
+describe('daily count of Hamada (20261225211052_ai_daily_usage.sql)', () => {
+  type Usage = { since: string | null; rows: { role: string; result: string; engine: string; asked: number; tokens: number }[] };
+  it('adds up by assistant, result and engine, for the team only', async () => {
+    await as(null);
+    await db.query('begin');
+    try {
+      const count = (...x: unknown[]) => db.query('select ai_count($1, $2, $3, $4)', x);
+      await count('barber', 'model', 'groq:m', 100); await count('barber', 'model', 'groq:m', 50); await count('barber', 'saved', null, null); await count('customer', 'limit', '', -5);
+      await db.query("insert into ai_daily (day, role, result, engine, asked, tokens) values ('2026-01-01', 'admin', 'model', 'groq:m', 9, 9)");
+      const today = (await one<{ d: string }>("select ((now() at time zone 'Africa/Cairo')::date)::text as d"))!.d;
+      await as(ADMIN);
+      const read = async (from: string, to: string) => (await one<{ r: Usage }>('select admin_ai_usage($1, $2) as r', [from, to]))!.r;
+      expect(await read(today, today)).toEqual({ since: '2026-01-01', rows: [
+        { role: 'barber', result: 'model', engine: 'groq:m', asked: 2, tokens: 150 }, { role: 'barber', result: 'saved', engine: '', asked: 1, tokens: 0 },
+        { role: 'customer', result: 'limit', engine: '', asked: 1, tokens: 0 }] });
+      expect((await read('2026-01-02', '2026-01-03')).rows).toEqual([]);
+      await as(OWNER);
+      expect(await fails('select admin_ai_usage($1, $1)', [today])).toMatch(/مش مسموح/);
+    } finally { await db.query('rollback'); await as(null); }
+    for (const role of ['anon', 'authenticated', 'service_role']) expect(await one(`select has_table_privilege($1, 'ai_daily', 'select') as t,
+      has_function_privilege($1, 'ai_count(text, text, text, integer)', 'execute') as c, has_function_privilege($1, 'admin_ai_usage(date, date)', 'execute') as r`, [role]))
+      .toMatchObject({ c: role === 'service_role', ...(role === 'service_role' ? {} : { t: false, r: role === 'authenticated' }) });
+  });
+});
+
 describe('monthly goals (Admin 4.0, 4.6أ)', () => {
   const STAFF = '00000000-0000-0000-0000-0000000e4601';
   type G = { month: string; left: number; passed: number; can_edit: boolean; items: { key: string; actual: number; target: number | null }[] };

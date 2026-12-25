@@ -90,6 +90,10 @@ export const adminReplies: Record<string, unknown> = {
     { kind: 'pwa_installed', device: 'computer', n: 7 }] },
   admin_otp_usage: { since: '2020-01-01', rows: [{ purpose: 'signup', requested: 120, confirmed: 90, failed: 3 },
     { purpose: 'reset', requested: 30, confirmed: 15, failed: 0 }, { purpose: 'email_verify', requested: 10, confirmed: 8, failed: 1 }] },
+  admin_ai_usage: { since: '2020-01-01', rows: [{ role: 'admin', result: 'model', engine: 'groq:openai/gpt-oss-120b', asked: 14, tokens: 52300 },
+    { role: 'barber', result: 'saved', engine: '', asked: 60, tokens: 0 }, { role: 'barber', result: 'model', engine: 'groq:openai/gpt-oss-120b', asked: 22, tokens: 81000 },
+    { role: 'barber', result: 'model', engine: 'cloudflare:@cf/mistralai/mistral-small-3.1-24b-instruct', asked: 3, tokens: 9100 }, { role: 'barber', result: 'limit', engine: '', asked: 5, tokens: 0 },
+    { role: 'customer', result: 'saved', engine: '', asked: 90, tokens: 0 }, { role: 'customer', result: 'failed', engine: '', asked: 4, tokens: 0 }, { role: 'customer', result: 'backup', engine: '', asked: 2, tokens: 0 }] },
   admin_shop_activity: {
     bookings: [{ id: booking.id, booking_no: 17, no: 3, source: 'app', status: 'booked', created_at: at, scheduled_at: at, barber: 'أحمد عبد العزيز' }],
     reviews: [{ ticket_id: booking.id, stars: 4, comment: 'حلاقة ممتازة والمكان نضيف جدًا بس الانتظار كان طويل شوية يوم الجمعة', reply: 'شكرًا، هنظبط المواعيد',

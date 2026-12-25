@@ -5030,4 +5030,17 @@ export const EN: Record<string, string> = {
   'التنبيه ده مابقاش موجود. حدّث الصفحة.': 'This alert is gone. Refresh the page.',
   'الملاحظة طويلة.': 'The note is too long.',
   'الشخص ده مش في فريق الإدارة.': 'This person is not on the admin team.',
+  // R24.4: how much Hamada is used
+  'استخدام حمادة': 'Hamada usage',
+  'الأدمن والمعاينة': 'Admin and preview',
+  'ردود محفوظة': 'Ready answers',
+  'رد الـAI': 'AI answers',
+  'رد بديل من غير AI': 'Backup answers without AI',
+  'وقفهم حد اليوم': 'Stopped by the daily limit',
+  'أعداد بس، من غير نص الأسئلة ولا مين سأل.': 'Counts only, without the questions or who asked.',
+  'العد لسه بادئ، ومفيش أسئلة اتسجلت.': 'Counting has just started and there are no questions yet.',
+  'مفيش أسئلة في الفترة دي.': 'No questions in this period.',
+  'كل الأسئلة': 'All questions',
+  'استهلاك الـAI': 'AI usage',
+  '{n} رد، {tokens} توكن': '{n} answers, {tokens} tokens',
 };
