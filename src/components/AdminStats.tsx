@@ -6,6 +6,7 @@ import Icon from '@/components/Icon';
 import { useT } from '@/lib/prefs-context';
 import AdminReportExport, { type ReportSection } from '@/components/AdminReportExport';
 import AdminNumberSources from '@/components/AdminNumberSources';
+import AdminGoals from '@/components/AdminGoals';
 import AdminHomeReport from '@/components/AdminHomeReport';
 import AdminLiveNow from '@/components/AdminLiveNow';
 import AdminOverview, { type Loaded } from '@/components/AdminOverview';
@@ -213,6 +214,7 @@ export default function AdminStats({ canPayments = false, canShops = false, canA
           </div>
         </section>
       )}
+      <AdminHomeReport id="admin-goals" title={t('أهداف الشهر')}><AdminGoals /></AdminHomeReport>
       {s.by_area.length > 0 && (
         <AdminHomeReport id="admin-areas" title={t('المحلات حسب المنطقة')}>
           <div className="grid gap-2">{s.by_area.map((a) => <div key={a.area} className="between"><span>{a.area}</span><b className="num">{n(a.n)}</b></div>)}</div>

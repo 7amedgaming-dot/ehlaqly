@@ -14943,3 +14943,60 @@ describe('saved chats with Hamada (20261224200627_ai_saved_chats.sql)', () => {
     }
   });
 });
+
+describe('monthly goals (Admin 4.0, 4.6أ)', () => {
+  const STAFF = '00000000-0000-0000-0000-0000000e4601';
+  type G = { month: string; left: number; passed: number; can_edit: boolean; items: { key: string; actual: number; target: number | null }[] };
+  const MONTH = `date_trunc('month', now() at time zone 'Africa/Cairo')::date`;
+  const read = async (month: string | null = null) => (await one<{ r: G }>(`select admin_goals(${month ?? 'null'}) as r`))!.r;
+  const goal = (g: G, key: string) => g.items.find((x) => x.key === key)?.target;
+  const save = (goals: object) => db.query('select admin_goals_save($1)', [JSON.stringify(goals)]);
+  const refused = async (sql: string, args: unknown[] = []) => { await db.query('savepoint s'); const m = await fails(sql, args); await db.query('rollback to s'); return m; };
+  beforeEach(async () => { await as(null); await db.query('begin'); await as(ADMIN); });
+  afterEach(async () => { await db.query('rollback'); await as(ADMIN); });
+
+  it('shows the same numbers as the admin home and the books', async () => {
+    const g = await read();
+    const stats = (await one<{ r: Record<string, number> }>(`select admin_stats(${MONTH}, ${CAIRO_TODAY}) as r`))!.r;
+    const books = (await one<{ r: Record<string, number> }>(`select admin_books(${MONTH}, ${CAIRO_TODAY}) as r`))!.r;
+    const actual = Object.fromEntries(g.items.map((x) => [x.key, Number(x.actual)]));
+    expect(actual).toMatchObject({ shops_new: stats.shops_new, customers_new: stats.customers_new, bookings: stats.bookings,
+      revenue: Number(books.revenue_egp), profit: Number(books.profit_egp), expenses: Number(books.expenses) });
+    expect(actual.shops_new).toBeGreaterThan(0);
+    expect(g.passed).toBeGreaterThan(0); expect(g.passed).toBeLessThanOrEqual(1);
+    expect(g.items.every((x) => x.target === null)).toBe(true);
+  });
+
+  it('a goal stays until it is changed, a past month keeps its own, and every change is logged', async () => {
+    await db.query(`insert into platform_goals (key, month, target) values ('shops_new', (${MONTH} - interval '1 month')::date, 30)`);
+    expect(goal(await read(), 'shops_new')).toBe(30);
+    await save({ shops_new: 50, revenue: 9000 });
+    expect(goal(await read(), 'shops_new')).toBe(50);
+    expect(goal(await read(`(${MONTH} - interval '1 month')::date`), 'shops_new')).toBe(30);
+    await save({ shops_new: null });
+    const g = await read();
+    expect([goal(g, 'shops_new'), goal(g, 'revenue')]).toEqual([null, 9000]);
+    expect((await one<{ n: number }>(`select count(*)::int as n from platform_audit_log where target_table = 'platform_goals' and target_id = 'shops_new'`))!.n).toBe(3);
+  });
+
+  it('refuses bad goals, months with no records, and whoever has no right to them', async () => {
+    for (const bad of [{ shops_new: 0 }, { shops_new: -1 }, { shops_new: 1.5 }, { shops_new: 'x' }, { other: 5 }, [5]])
+      expect(await refused('select admin_goals_save($1)', [JSON.stringify(bad)])).not.toBe('');
+    expect(await refused(`select admin_goals((${MONTH} + interval '1 month')::date)`)).toMatch(/المدة/);
+    expect(await refused(`select admin_goals('2026-10-01')`)).toMatch(/المدة/);
+    await as(OWNER);
+    expect(await refused('select admin_goals()')).toMatch(/مش مسموح/);
+    expect(await refused('select admin_goals_save($1)', ['{"shops_new":5}'])).toMatch(/مش مسموح/);
+    const can = (fn: string) => one("select has_function_privilege('anon', $1, 'execute') as a, has_function_privilege('authenticated', $1, 'execute') as b", [fn]);
+    for (const fn of ['admin_goals(date)', 'admin_goals_save(jsonb)']) expect(await can(fn)).toEqual({ a: false, b: true });
+    expect(await one("select has_table_privilege('authenticated', 'platform_goals', 'select, insert, update, delete') as t")).toEqual({ t: false });
+    // sees the numbers, not the money
+    await as(null);
+    await db.query('insert into auth.users (id) values ($1)', [STAFF]);
+    await db.query(`insert into profiles (id, role) values ($1, 'admin') on conflict (id) do update set role = 'admin'`, [STAFF]);
+    await db.query(`insert into platform_roles (user_id, role) values ($1, 'support')`, [STAFF]);
+    await as(STAFF);
+    expect((await read()).items.map((x) => x.key)).toEqual(['shops_new', 'shops_paid', 'customers_new', 'bookings']);
+    expect(await refused('select admin_goals_save($1)', ['{"shops_new":5}'])).toMatch(/مش مسموح/);
+  });
+});

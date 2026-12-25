@@ -8298,6 +8298,8 @@ export type Database = {
       }
       admin_shop_freeze_lift: { Args: { p_exempt?: boolean; p_reason: string; p_shop: string }; Returns: undefined }
       admin_shop_rule_exempt: { Args: { p_reason?: string; p_shop: string }; Returns: undefined }
+      admin_goals: { Args: { p_month?: string }; Returns: Json }
+      admin_goals_save: { Args: { p_goals: Json }; Returns: undefined }
       admin_shop_health: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_shop_health_save: { Args: { p_weights: Json }; Returns: undefined }
       shop_health_weights: { Args: Record<PropertyKey, never>; Returns: Json }
