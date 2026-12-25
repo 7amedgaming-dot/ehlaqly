@@ -15000,3 +15000,101 @@ describe('monthly goals (Admin 4.0, 4.6أ)', () => {
     expect(await refused('select admin_goals_save($1)', ['{"shops_new":5}'])).toMatch(/مش مسموح/);
   });
 });
+
+describe('alerts centre (Admin 4.0, 4.8أ)', () => {
+  const STAFF = '00000000-0000-0000-0000-0000000e4801';
+  type A = { key: string; level: number; value: number; base: number | null; detail: string[] | null; assignee: string | null; note: string; closed: boolean };
+  const read = async () => (await one<{ r: { items: A[] } }>('select admin_alerts() as r'))!.r.items;
+  const find = async (key: string) => (await read()).find((x) => x.key === key);
+  const save = (key: string, who: string | null, note: string, closed: boolean) => db.query('select admin_alert_save($1, $2, $3, $4)', [key, who, note, closed]);
+  const refused = async (sql: string, args: unknown[] = []) => { await db.query('savepoint s'); const m = await fails(sql, args); await db.query('rollback to s'); return m; };
+  const codes = (requested: number, confirmed: number, failed: number, daysAgo: number) =>
+    db.query(`insert into otp_daily (day, purpose, requested, confirmed, failed) values ((now() at time zone 'Africa/Cairo')::date - $4::int, 'signup', $1, $2, $3)`, [requested, confirmed, failed, daysAgo]);
+  beforeEach(async () => { await as(null); await db.query('begin'); await db.query('delete from otp_daily'); await as(ADMIN); });
+  afterEach(async () => { await db.query('rollback'); await as(ADMIN); });
+
+  it('alerts only past the limit of the rule, with its level', async () => {
+    expect(await find('codes_failed')).toBeUndefined();
+    await codes(100, 90, 4, 0);
+    expect(await find('codes_failed')).toBeUndefined();
+    await db.query('update otp_daily set failed = 12');
+    expect(await find('codes_failed')).toMatchObject({ level: 2, value: 12, base: 100, closed: false });
+    await db.query('update otp_daily set failed = 30');
+    expect(await find('codes_failed')).toMatchObject({ level: 3 });
+    expect(await find('codes_unused')).toBeUndefined();
+    await codes(40, 10, 0, 3);
+    expect(await find('codes_unused')).toMatchObject({ level: 2, value: 10, base: 40 });
+  });
+
+  it('a drop in sign-ups needs enough people and compares full weeks', async () => {
+    await as(null);
+    const add = (n: number, daysAgo: number, from: number) => db.query(`with u as (insert into auth.users (id) select ('00000000-0000-0000-4801-' || lpad(x::text, 12, '0'))::uuid from generate_series($2::int + 1, $2::int + $1::int) x returning id)
+      select count(*) from u`, [n, from]).then(() => db.query(`insert into profiles (id, role, created_at) select ('00000000-0000-0000-4801-' || lpad(x::text, 12, '0'))::uuid, 'customer', now() - make_interval(days => $3)
+      from generate_series($2::int + 1, $2::int + $1::int) x on conflict (id) do update set role = 'customer', created_at = excluded.created_at`, [n, from, daysAgo]));
+    await add(400, 10, 0);
+    await as(ADMIN);
+    const x = (await find('signups_down'))!;
+    expect(x.base).toBeGreaterThanOrEqual(400);
+    expect(x.level).toBe(3);
+    await as(null); await add(400, 3, 400); await as(ADMIN);
+    expect(await find('signups_down')).toBeUndefined();
+  });
+
+  it('expenses and goals follow the goals of the month', async () => {
+    const m = `date_trunc('month', now() at time zone 'Africa/Cairo')::date`;
+    await db.query(`insert into platform_goals (key, month, target) values ('shops_new', ${m}, 90000000)`);
+    const passed = Number((await one<{ p: string }>("select admin_goals() ->> 'passed' as p"))!.p);
+    expect((await find('goals_behind'))?.detail).toEqual(passed >= 0.2 ? ['shops_new'] : undefined);
+    const spent = Number((await one<{ n: string }>(`select admin_books(${m}, ${CAIRO_TODAY}) ->> 'expenses' as n`))!.n);
+    if (spent > 1) {
+      await db.query(`insert into platform_goals (key, month, target) values ('expenses', ${m}, $1)`, [Math.floor(spent) - 1 || 1]);
+      expect(await find('expenses_high')).toMatchObject({ level: 3 });
+    }
+  });
+
+  it('is owned, closed for 7 days, comes back when it gets worse or the time ends, and is logged', async () => {
+    await codes(100, 90, 12, 0);
+    await save('codes_failed', ADMIN, ' كلمت BeOn ', true);
+    expect(await find('codes_failed')).toMatchObject({ assignee: ADMIN, note: 'كلمت BeOn', closed: true });
+    await db.query('update otp_daily set failed = 40');
+    expect(await find('codes_failed')).toMatchObject({ level: 3, closed: false, assignee: ADMIN });
+    await save('codes_failed', null, '', true);
+    expect((await find('codes_failed'))!.closed).toBe(true);
+    await db.query("update platform_alerts set closed_until = now() - interval '1 minute'");
+    expect((await find('codes_failed'))!.closed).toBe(false);
+    expect((await one<{ n: number }>("select count(*)::int as n from platform_audit_log where target_table = 'platform_alerts' and target_id = 'codes_failed'"))!.n).toBe(3);
+  });
+
+  it('refuses what is not there, an owner outside the team, and whoever has no right', async () => {
+    const sql = 'select admin_alert_save($1, $2, $3, $4)';
+    expect(await refused(sql, ['codes_failed', null, '', true])).toMatch(/مابقاش موجود/);
+    await codes(100, 90, 12, 0);
+    expect(await refused(sql, ['codes_failed', OWNER, '', false])).toMatch(/فريق الإدارة/);
+    expect(await refused(sql, ['codes_failed', null, 'x'.repeat(301), false])).toMatch(/طويلة/);
+    await as(OWNER);
+    expect(await refused('select admin_alerts()')).toMatch(/مش مسموح/);
+    expect(await refused(sql, ['codes_failed', null, '', true])).toMatch(/مش مسموح/);
+    for (const fn of ['admin_alerts()', 'admin_alert_save(text, uuid, text, boolean)'])
+      expect(await one("select has_function_privilege('anon', $1, 'execute') as a, has_function_privilege('authenticated', $1, 'execute') as b", [fn])).toEqual({ a: false, b: true });
+    expect(await one("select has_table_privilege('authenticated', 'platform_alerts', 'select, insert, update, delete') as t")).toEqual({ t: false });
+    // support sees support requests, never the payments
+    await as(null);
+    await db.query('insert into auth.users (id) values ($1)', [STAFF]);
+    await db.query(`insert into profiles (id, role) values ($1, 'admin') on conflict (id) do update set role = 'admin'`, [STAFF]);
+    await db.query(`insert into platform_roles (user_id, role) values ($1, 'support')`, [STAFF]);
+    await db.query(`insert into support_tickets (requester, request_key, subject, category, created_at) select $1, gen_random_uuid(), 'مشكلة', 'booking', now() - interval '4 days' from generate_series(1, 5)`, [OWNER]);
+    await db.query('set local session_replication_role = replica');   // a waiting payment without its receipt image
+    await db.query("update invoices set submitted_at = null where status = 'pending'");
+    await db.query(`insert into invoices (shop_id, plan, cycle, usd, egp, egp_per_usd, rate_date, status, submitted_at)
+      select s.id, 'plus', 'month', 10, 500, 50, current_date, 'pending', now() - interval '4 days' from shops s
+      where s.deleted_at is null and not is_test_shop(s.id) and not exists (select 1 from invoices i where i.shop_id = s.id and i.status = 'pending') limit 1`);
+    await db.query('set local session_replication_role = origin');
+    await as(ADMIN);
+    expect(await find('payments_late')).toMatchObject({ level: 3, value: 1 });
+    await as(STAFF);
+    expect(await find('payments_late')).toBeUndefined();
+    expect(await find('support_late')).toMatchObject({ level: 3 });
+    expect((await find('complaints_repeat'))?.detail).toContain('booking');
+    expect(await refused(sql, ['payments_late', null, '', true])).toMatch(/مابقاش موجود/);
+  });
+});
