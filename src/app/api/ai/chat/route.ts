@@ -5,6 +5,7 @@ import { allow, giveBack } from '@/lib/server/otp';
 import { ask, redact, withoutModel } from '@/lib/server/ai/chat';
 import { DEMO_SHOP, demoDb } from '@/lib/server/ai/demo';
 import { savedAnswer } from '@/lib/server/ai/saved';
+import { countQuestion } from '@/lib/server/ai/usage';
 import type { Ctx } from '@/lib/server/ai/tools';
 
 /**
@@ -75,12 +76,17 @@ export async function POST(req: Request) {
   const ready = savedAnswer(role, question);
   // the day is part of the key, so the count starts again at midnight in Cairo
   const day = `ai-day:${uid}:${c.today}`;
-  if (!ready && !free && !(await allow(day, 90_000, PER_DAY))) return no('خلصت أسئلتك الـ3 النهارده، ومقدرش أساعدك في السؤال ده دلوقتي. كمّل بعد الساعة 12 بالليل. الأسئلة المعروفة عن احلقلي لسه بجاوب عليها.', 429);
+  if (!ready && !free && !(await allow(day, 90_000, PER_DAY))) {
+    void countQuestion(gate, 'limit');
+    return no('خلصت أسئلتك الـ3 النهارده، ومقدرش أساعدك في السؤال ده دلوقتي. كمّل بعد الساعة 12 بالليل. الأسئلة المعروفة عن احلقلي لسه بجاوب عليها.', 429);
+  }
   const answer = !ready && (free || (await allow('ai-site', 86_400, siteDaily()))) ? await ask(c, turns, page) : null;
   if (!ready && !answer && !free) await giveBack(day);   // the model did not answer: the question is not counted
   // no question, answer or account in the log
   console.log('ai chat', role, answer?.engine ?? (ready ? 'saved' : 'none'), `${answer?.tokens ?? 0} tokens`, `${Date.now() - started} ms`, answer?.tools.join(',') || '-');
   const reply = ready ?? answer ?? (await withoutModel(c, question));
+  // an admin trying the other two is counted as the admin
+  void countQuestion(gate, ready ? 'saved' : answer ? 'model' : reply ? 'backup' : 'failed', answer?.engine, answer?.tokens);
   if (!reply) return no(BUSY, 503);
   const { reply: text, cards, links, actions, followups } = reply;
   const mark = ready ? { saved: true as const } : {};

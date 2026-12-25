@@ -6,6 +6,7 @@ import Icon from '@/components/Icon';
 import { useT } from '@/lib/prefs-context';
 import AdminReportExport, { type ReportSection } from '@/components/AdminReportExport';
 import AdminNumberSources from '@/components/AdminNumberSources';
+import AdminAiUsage from '@/components/AdminAiUsage';
 import AdminGoals from '@/components/AdminGoals';
 import AdminHomeReport from '@/components/AdminHomeReport';
 import AdminLiveNow from '@/components/AdminLiveNow';
@@ -225,6 +226,7 @@ export default function AdminStats({ canPayments = false, canShops = false, canA
       <AdminHomeReport id="admin-visits" title={t('زيارات الموقع')}><AdminVisits from={range[0]} to={range[1]} data={visits} /></AdminHomeReport>
       <AdminHomeReport id="admin-installs" title={t('تحميل التطبيق')}><AdminInstalls from={range[0]} to={range[1]} counts={installs} /></AdminHomeReport>
       <AdminHomeReport id="admin-codes" title={t('أكواد التحقق')}><AdminOtpUsage from={range[0]} to={range[1]} /></AdminHomeReport>
+      <AdminHomeReport id="admin-ai" title={t('استخدام حمادة')}><AdminAiUsage from={range[0]} to={range[1]} /></AdminHomeReport>
     </section>
   );
 }
