@@ -29,6 +29,8 @@ for (const width of [320, 1280]) test(`monthly goals: progress, edit, past month
   await expect(box.getByRole('group', { name: 'زباين جدد' })).toContainText('الهدف اتحقق');
   await expect(box.getByRole('group', { name: /^مصروفات/ })).toContainText('عدّى الحد بـ٥٠٠');
   await expect(box.getByRole('group', { name: /^مصروفات/ })).not.toContainText('لو كملنا كده');
+  const colour = (name: string | RegExp) => box.getByRole('group', { name }).locator('[data-bar]').evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(await colour(/^مصروفات/)).not.toBe(await colour('محلات جديدة'));   // over the limit does not look like progress
   await expect(box.getByRole('group', { name: 'محلات دفعت اشتراك' })).toContainText('مفيش هدف');
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   if (process.env.SHOTS) await page.waitForTimeout(800).then(() => box.screenshot({ path: `${process.env.SHOTS}/goals-${width}.png` }));

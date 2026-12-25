@@ -44,7 +44,8 @@ export default function AdminGoals() {
     return <div key={key} className="grid gap-1" role="group" aria-label={label}>
       <div className="between wrap small"><b>{label}</b>
         <span className="num">{target === null ? n(actual) : t('{a} من {b}', { a: n(actual), b: n(target) })}{pct !== null && ` · ${n(pct)}%`}</span></div>
-      {target !== null && <progress style={{ width: '100%', accentColor: over ? 'var(--busy)' : 'var(--accent)' }} max={100} value={Math.min(Math.max(pct ?? 0, 0), 100)} aria-label={label} />}
+      {target !== null && <div aria-hidden style={{ height: 8, borderRadius: 4, overflow: 'hidden', background: 'var(--line)' }}>
+        <div data-bar style={{ height: '100%', width: `${Math.min(Math.max(pct ?? 0, 0), 100)}%`, background: over ? 'var(--busy)' : 'var(--accent)' }} /></div>}
       <small className={over ? 'err' : 'muted'}>{target === null ? t('مفيش هدف') : limit ? (over ? t('عدّى الحد بـ{n}', { n: n(actual - target) }) : t('فاضل {n} لحد الهدف', { n: n(target - actual) }))
         : actual >= target ? t('الهدف اتحقق') : t('فاضل {n}', { n: n(target - actual) })}
         {guess !== null && ` · ${t('لو كملنا كده: حوالي {n}', { n: n(guess) })}`}</small>
