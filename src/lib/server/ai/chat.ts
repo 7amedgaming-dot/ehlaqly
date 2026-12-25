@@ -41,7 +41,7 @@ const HOW = /[إا]زاي|كيف|طريقة|\bhow\b/i;
 
 export function splitFollowups(raw: string): { reply: string; followups: string[] } {
   const s = raw.replace(/\*\*/g, '');   // the chat shows plain text
-  const m = s.match(/\n?[ \t*]*(?:اقتراحات|Suggestions)[ \t*]*:([^\n]*)\s*$/i);
+  const m = s.match(/\n?[ \t*]*(?:(?:ال)?اقتراحات|Suggestions)[ \t*]*:([^\n]*)\s*$/i);
   return m ? { reply: s.slice(0, m.index).trim(), followups: m[1].split('|').map((x) => x.replace(/[*«»]/g, '').trim()).filter((x) => x && x.length <= 90 && !/^سؤال قصير/.test(x) && !ASKS_WHY.test(x)).slice(0, 3) }
     : { reply: s.trim(), followups: [] };
 }
