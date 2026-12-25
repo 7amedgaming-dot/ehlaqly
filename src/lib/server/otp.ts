@@ -213,3 +213,11 @@ export async function allow(key: string, windowSec: number, max: number, failOpe
     return data !== false;
   } catch { console.error('rate limit unavailable'); return failOpen; }
 }
+
+/** Gives back the last hit of a key: the person got nothing for it. */
+export async function giveBack(key: string): Promise<void> {
+  try {
+    const { data } = await admin().from('rate_hits').select('at').eq('key', key).order('at', { ascending: false }).limit(1).maybeSingle();
+    if (data) await admin().from('rate_hits').delete().eq('key', key).eq('at', data.at);
+  } catch { console.error('rate limit unavailable'); }
+}
