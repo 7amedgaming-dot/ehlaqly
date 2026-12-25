@@ -8299,6 +8299,8 @@ export type Database = {
       admin_shop_freeze_lift: { Args: { p_exempt?: boolean; p_reason: string; p_shop: string }; Returns: undefined }
       admin_shop_rule_exempt: { Args: { p_reason?: string; p_shop: string }; Returns: undefined }
       admin_alert_save: { Args: { p_assignee: string | null; p_closed: boolean; p_key: string; p_note: string }; Returns: undefined }
+      admin_ai_usage: { Args: { p_from: string; p_to: string }; Returns: Json }
+      ai_count: { Args: { p_engine?: string; p_result: string; p_role: string; p_tokens?: number }; Returns: undefined }
       admin_alerts: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_goals: { Args: { p_month?: string }; Returns: Json }
       admin_goals_save: { Args: { p_goals: Json }; Returns: undefined }
