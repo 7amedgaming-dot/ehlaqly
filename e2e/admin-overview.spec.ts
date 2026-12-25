@@ -45,6 +45,7 @@ for (const lang of ['ar', 'en'] as const) for (const width of [320, 1280]) {
     await expect(decisions).toContainText(lang === 'ar' ? 'مفيش حاجة وصلت لحد التنبيه' : 'Nothing has reached its alert level');
     expect((await decisions.boundingBox())!.y).toBeLessThan((await box.boundingBox())!.y);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+    expect(asked.filter((x) => x === 'whoami').length).toBe(1);   // the page already knows who is signed in
     expect(asked.filter((x) => x === 'admin_activity').length).toBeLessThanOrEqual(2);   // shared with the section below (2: strict re-run)
     await box.locator('[data-overview="visitors"]').click();
     await expect(page.locator('#admin-visits')).toBeInViewport();

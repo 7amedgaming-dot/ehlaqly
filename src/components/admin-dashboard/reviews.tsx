@@ -3,7 +3,7 @@ import { useT } from '@/lib/prefs-context';
 import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call, sb } from '@/lib/sb';
-import { useAdmin, n, day } from './shared';
+import { n, day } from './shared';
 
 /* ============================================================ reviews */
 type Rev = { ticket_id: string; shop: string; shop_id: string; stars: number; comment: string; reply: string | null; hidden: boolean;
@@ -14,7 +14,6 @@ type RevPage = { summary: { n: number; avg: number | null; hidden: number; repor
 /** Admin 2.0 §17: every review, searched and filtered; hide or show again with a reason (kept in the audit log). No delete. */
 export function AdminReviews() {
   const t = useT();
-  const ok = useAdmin();
   const [f, setF] = useState({ q: '', stars: '', state: '' });
   const [page, setPage] = useState<RevPage | null>(null);
   const [more, setMore] = useState(false);
@@ -26,8 +25,7 @@ export function AdminReviews() {
     p_state: f.state || null, p_before: before, p_limit: 50 }), [f]);
   const load = useCallback(() => call<RevPage>('admin_reviews_search', args(null))
     .then((p) => { setPage(p); setMore((p.items?.length ?? 0) === 50); }).catch((e) => setMsg((e as Error).message)), [args]);
-  useEffect(() => { if (!ok) return; const h = setTimeout(() => void load(), 250); return () => clearTimeout(h); }, [ok, load]);
-  if (!ok) return null;
+  useEffect(() => { const h = setTimeout(() => void load(), 250); return () => clearTimeout(h); }, [load]);
   const list = page?.items ?? [];
   const older = async () => {
     try { const p = await call<RevPage>('admin_reviews_search', args(list.at(-1)?.at ?? null)); setPage({ summary: page!.summary, items: [...list, ...p.items] }); setMore(p.items.length === 50); }
@@ -106,7 +104,6 @@ type SugRow = { stars: number; pos: number; text_ar: string; text_en: string };
 
 export function AdminReviewSuggestions() {
   const t = useT();
-  const ok = useAdmin();
   const [rows, setRows] = useState<SugRow[] | null>(null);
   const [edit, setEdit] = useState<{ stars: number; ar: string[]; en: string[] } | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -114,8 +111,8 @@ export function AdminReviewSuggestions() {
     void sb().from('review_suggestions').select('stars,pos,text_ar,text_en').order('stars').order('pos')
       .then(({ data, error }) => { if (error) setMsg(error.message); else setRows((data ?? []) as SugRow[]); });
   }, []);
-  useEffect(() => { if (ok) load(); }, [ok, load]);
-  if (!ok || !rows) return null;
+  useEffect(() => { load(); }, [load]);
+  if (!rows) return null;
   const save = async () => {
     if (!edit) return;
     setMsg(null);

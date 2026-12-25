@@ -4,7 +4,7 @@ import { useT } from '@/lib/prefs-context';
 import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import AdminTransferReceipt from '@/components/AdminTransferReceipt';
-import { call, sbAvailable, whoami } from '@/lib/sb';
+import { call, sbAvailable } from '@/lib/sb';
 import { askConfirm } from '@/components/Dialogs';
 
 type Pay = { id: string; shop: string; owner_phone: string | null; plan: string; cycle: 'month' | 'year'; egp: number;
@@ -40,8 +40,6 @@ export default function AdminPayments({ home = false, reviewOnly = false, onChan
 
   const load = useCallback(async () => {
     try {
-      const me = await whoami();
-      if (!me?.is_admin) { setOk(false); return; }
       if (home || reviewOnly) {
         setRows(await call<Pay[]>('admin_pending_payments'));
         setOk(true);
@@ -56,7 +54,7 @@ export default function AdminPayments({ home = false, reviewOnly = false, onChan
     } catch (e) { setMsg((e as Error).message); }
   }, [tr, home, reviewOnly]);
   useEffect(() => { if (sbAvailable) void load(); }, [load]);
-  if (!sbAvailable || ok === false) return null;
+  if (!sbAvailable) return null;
   if (ok !== true) return msg ? <p className="err" role="alert">{msg}</p> : null;
   if (home) return (
     <a href="#payments?view=waiting" data-kpi="waiting-amount" className={`kpi${rows.length ? ' warn' : ''}`}>

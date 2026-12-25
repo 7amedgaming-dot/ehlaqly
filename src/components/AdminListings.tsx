@@ -3,7 +3,7 @@ import { uiLocale } from '@/lib/i18n';
 import { useT } from '@/lib/prefs-context';
 import { useCallback, useEffect, useState } from 'react';
 import { Loading } from '@/components/ui';
-import { call, sbAvailable, whoami } from '@/lib/sb';
+import { call, sbAvailable } from '@/lib/sb';
 import { PHONE_RE, onlyDigits } from '@/lib/format';
 
 type Req = { id: string; listing_id: string; listing: string; kind: 'claim' | 'remove'; name: string; phone: string; note: string; created_at: string };
@@ -22,8 +22,6 @@ export default function AdminListings() {
 
   const load = useCallback(async () => {
     try {
-      const me = await whoami();
-      if (!me?.is_admin) { setOk(false); return; }
       setOk(true);
       const [st, rq] = await Promise.all([call<Stats>('admin_listing_stats'), call<Req[]>('admin_listing_requests')]);
       setStats(st); setReqs(rq);

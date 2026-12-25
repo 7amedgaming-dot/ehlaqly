@@ -2,7 +2,7 @@
 import { useT } from '@/lib/prefs-context';
 import { directionsUrl } from '@/lib/maps';
 import { useCallback, useEffect, useState } from 'react';
-import { call, sbAvailable, whoami } from '@/lib/sb';
+import { call, sbAvailable } from '@/lib/sb';
 import AdminReviewShop, { REVIEW_LABEL, type ReviewStatus } from '@/components/AdminReviewShop';
 
 type Pending = { id: string; name: string; area: string; lat: number; lng: number; owner: string; phone: string; chairs: number; created_at: string; google_place_id: string | null; plan_name?: string;
@@ -23,8 +23,6 @@ export default function AdminPendingShops({ home = false }: { home?: boolean }) 
 
   const load = useCallback(async () => {
     try {
-      const me = await whoami();
-      if (!me?.is_admin) { setOk(false); return; }
       setOk(true);
       setRows(await call<Pending[]>('admin_pending_shops'));
     } catch (e) { setMsg((e as Error).message); setOk(false); }
