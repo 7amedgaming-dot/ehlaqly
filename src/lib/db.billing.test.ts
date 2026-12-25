@@ -10,6 +10,7 @@ import { schemaFunctions } from './test/schema-functions';
 import { MAX_PEOPLE, SERVICES } from './catalog';
 import { deskAllows, type DeskSection } from './desk-access';
 import { CUSTOM_PERMS, TEAM_ROLES } from './shop-roles';
+import { AUDIT_TABLES } from '../components/admin-labels';
 
 const DIR = path.resolve(__dirname, '../../supabase/migrations');
 // The cron/lock file needs Supabase's pg_cron and the migrations log, which PGlite does not have.
@@ -15121,5 +15122,53 @@ describe('alerts centre (Admin 4.0, 4.8أ)', () => {
     expect(await find('support_late')).toMatchObject({ level: 3 });
     expect((await find('complaints_repeat'))?.detail).toContain('booking');
     expect(await refused(sql, ['payments_late', null, '', true])).toMatch(/مابقاش موجود/);
+  });
+});
+
+describe('admin final review (Admin 4.0, 4.8ب)', () => {
+  const CUSTOMER = '00000000-0000-0000-0000-0000000e4811';
+  beforeEach(async () => { await as(null); await db.query('begin'); });
+  afterEach(async () => { await db.query('rollback'); await as(ADMIN); });
+
+  it('every admin function the browser can call refuses a customer', async () => {
+    await db.query('insert into auth.users (id) values ($1)', [CUSTOMER]);
+    await db.query(`insert into profiles (id, role) values ($1, 'customer') on conflict (id) do update set role = 'customer'`, [CUSTOMER]);
+    const fns = (await db.query<{ sig: string; name: string; args: string }>(`select p.oid::regprocedure::text as sig, p.proname as name,
+        coalesce((select string_agg('null::' || format_type(a, null), ', ' order by i) from unnest(p.proargtypes::oid[]) with ordinality x(a, i)), '') as args
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and p.prokind = 'f' and p.proname like 'admin\\_%' and p.proname <> 'admin_alert_save'
+        and has_function_privilege('authenticated', p.oid, 'execute')`)).rows;   // that one is asked below: an empty key may stop it before the check
+    expect(fns.length).toBeGreaterThan(200);
+    await as(CUSTOMER);
+    const open: string[] = [];
+    for (const x of fns) {
+      await db.query('savepoint f');
+      const m = await db.query(`select ${x.name}(${x.args})`).then(() => 'ran', (e: Error) => e.message);
+      await db.query('rollback to f');
+      if (!/مش مسموح|للمدير العام بس/.test(m)) open.push(x.name);
+    }
+    expect(open).toEqual(['admin_shop_draft_editable']);   // answers false instead of refusing
+    expect(await one('select admin_shop_draft_editable(gen_random_uuid()) as e')).toEqual({ e: false });
+    expect(await fails(`select admin_alert_save('shops_idle', null, '', true)`)).toMatch(/مش مسموح/);
+  }, 60_000);
+
+  it('every audited table has a name in the audit log screen', async () => {
+    const named = new Set(AUDIT_TABLES.map(([k]) => k));
+    const audited = (await db.query<{ t: string }>(`select distinct c.relname as t from pg_trigger g join pg_class c on c.oid = g.tgrelid
+      join pg_proc p on p.oid = g.tgfoid where p.proname = 'platform_audit_row'`)).rows.map((r) => r.t);
+    expect(audited.filter((t) => !named.has(t))).toEqual([]);
+  });
+
+  it('a deleted question and a changed fixed expense keep who did it and what was there', async () => {
+    await as(ADMIN);
+    const faq = (await one<{ id: string }>(`insert into faq (section, audience, q_ar, a_ar) values ('support', 'all', 'سؤال للتجربة', 'إجابة للتجربة') returning id`))!.id;
+    await db.query('select admin_faq_delete($1)', [faq]);
+    expect(await one(`select actor, before ->> 'q_ar' as q from platform_audit_log where target_table = 'faq' and action = 'delete' and target_id = $1`, [faq]))
+      .toEqual({ actor: ADMIN, q: 'سؤال للتجربة' });
+    const id = (await one<{ id: string }>(`insert into platform_expense_schedules (name, category, amount, treasury, due_day, starts_on, request_id)
+      select 'مصروف للتجربة', 'hosting', 100, key, 1, date_trunc('month', now())::date, gen_random_uuid() from platform_treasuries limit 1 returning id`))!.id;
+    await db.query('update platform_expense_schedules set amount = 250 where id = $1', [id]);
+    expect(await one(`select actor, (before ->> 'amount')::float as was, (after ->> 'amount')::float as now from platform_audit_log
+      where target_table = 'platform_expense_schedules' and action = 'update' and target_id = $1`, [id])).toEqual({ actor: ADMIN, was: 100, now: 250 });
   });
 });
