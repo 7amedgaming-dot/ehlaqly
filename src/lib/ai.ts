@@ -12,6 +12,6 @@ export type AiCard = { title: string; period?: string; rows: [label: string, val
 export type AiLink = { label: string; href: string };
 /** A change the model asks for. Nothing is saved until the person presses the button; the browser then calls the normal RPC. */
 export type AiAction = { kind: 'expense'; shop: string; category: string; categoryName: string; amount: number; note: string };
-export type AiReply = { reply: string; cards: AiCard[]; links: AiLink[]; actions: AiAction[]; followups: string[] };
+export type AiReply = { reply: string; cards: AiCard[]; links: AiLink[]; actions: AiAction[]; followups: string[]; /** A ready answer: no model was asked. */ saved?: true };
 /** One line on the screen and in a saved chat (`ai_chats.lines`). */
 export type AiLine = AiTurn & { more?: AiReply };
