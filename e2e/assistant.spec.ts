@@ -188,3 +188,27 @@ for (const view of ['barber', 'customer'] as const) test(`the admin tries the ${
   if (process.env.SHOTS) await page.waitForTimeout(600).then(() => page.screenshot({ path: `${process.env.SHOTS}/ai-try-${view}.png` }));
   expect(calls.filter((x) => x.startsWith('ai_chat') || x === 'acc_expense_add')).toEqual([]);
 });
+
+test('a ready answer shows him thinking first, and the daily limit says when to come back', async ({ context, page }) => {
+  await useFixture(context, 'customer', (name, route) => { if (name === 'app_flags') return route.fulfill({ json: on }); });
+  const limit = 'خلصت أسئلتك الـ3 النهارده، ومقدرش أساعدك في السؤال ده دلوقتي. كمّل بعد الساعة 12 بالليل. الأسئلة المعروفة عن احلقلي لسه بجاوب عليها.';
+  await context.route('**/api/ai/chat', (route) => {
+    const q = route.request().postDataJSON().messages.at(-1).content as string;
+    return q.includes('أحجز') ? route.fulfill({ json: { reply: 'افتح المحل اللي يعجبك ودوس «احجز دورك دلوقتي». اختار الخدمات، وبعدها أقرب دور أو يوم وساعة، وراجع السعر وابعت الطلب. أول ما المحل يقبل بيوصلك إشعار.',
+      cards: [], links: [{ label: 'دوّر على حلاق', href: '/explore' }], actions: [], followups: ['الحجز بفلوس؟', 'ادفع ازاي؟'], saved: true } })
+      : route.fulfill({ status: 429, json: { error: limit } });
+  });
+  await page.setViewportSize({ width: 390, height: 800 });
+  await openFixture(page, '/account');
+  await page.getByRole('button', { name: 'اسأل حمادة' }).first().click();
+  const chat = page.getByRole('dialog', { name: 'حمادة' });
+  await chat.getByRole('button', { name: 'إزاي أحجز ميعاد؟' }).click();
+  await expect(chat.getByText('حمادة بيفكر...')).toBeVisible();
+  if (process.env.SHOTS) await page.waitForTimeout(400).then(() => page.screenshot({ path: `${process.env.SHOTS}/saved-1.png` }));
+  await expect(chat.getByRole('link', { name: 'دوّر على حلاق' })).toBeVisible();
+  if (process.env.SHOTS) await page.waitForTimeout(400).then(() => page.screenshot({ path: `${process.env.SHOTS}/saved-2.png` }));
+  await chat.getByRole('textbox').fill('إيه القصة اللي تليق على وشي؟');
+  await chat.getByRole('button', { name: 'ابعت', exact: true }).click();
+  await expect(chat.getByRole('alert')).toContainText('بعد الساعة 12 بالليل');
+  if (process.env.SHOTS) await page.waitForTimeout(400).then(() => page.screenshot({ path: `${process.env.SHOTS}/saved-3.png` }));
+});

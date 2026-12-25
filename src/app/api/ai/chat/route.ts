@@ -1,9 +1,10 @@
 import { aiFlag, type AiReply, type AiRole, type AiTurn } from '@/lib/ai';
 import { userClient } from '@/app/api/booking-chat/user';
 import { requestUser } from '@/lib/server/accounts';
-import { allow } from '@/lib/server/otp';
+import { allow, giveBack } from '@/lib/server/otp';
 import { ask, redact, withoutModel } from '@/lib/server/ai/chat';
 import { DEMO_SHOP, demoDb } from '@/lib/server/ai/demo';
+import { savedAnswer } from '@/lib/server/ai/saved';
 import type { Ctx } from '@/lib/server/ai/tools';
 
 /**
@@ -16,8 +17,9 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 const ROLES: AiRole[] = ['admin', 'barber', 'customer'];
-const PER_DAY: Record<AiRole, number> = { admin: 100, barber: 30, customer: 15 };
-/** Questions a day for the whole site: the free quota is shared by everyone. */
+/** Questions a day that need the model, for a barber or a customer (owner 2026-12-25). Ready answers are not counted, and the admin has no limit. */
+const PER_DAY = 3;
+/** Model questions a day from all barbers and customers together: the free quota is shared by everyone. */
 const siteDaily = () => Number(process.env.AI_GLOBAL_DAILY) || 300;
 const UUID = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const BUSY = 'حمادة مشغول دلوقتي. جرّب كمان شوية.';
@@ -58,8 +60,8 @@ export async function POST(req: Request) {
     shop = { id: mine.id, plan: mine.plan_name ?? null };
   }
 
-  if (!(await allow(`ai-min:${uid}`, 60, 8))) return no('استنى دقيقة وكمّل أسئلتك.', 429);
-  if (!(await allow(`ai-day:${uid}`, 86_400, PER_DAY[gate]))) return no('وصلت لحد الأسئلة النهارده. كمّل بكرة.', 429);
+  const free = gate === 'admin';
+  if (!free && !(await allow(`ai-min:${uid}`, 60, 20))) return no('استنى دقيقة وكمّل أسئلتك.', 429);
 
   const { lat, lng } = body.place ?? {};
   const c: Ctx = {
@@ -69,18 +71,24 @@ export async function POST(req: Request) {
   };
   const page = !preview && typeof body.page === 'string' && /^[/\w#%-]{1,80}$/.test(body.page) ? body.page : '';
 
-  const started = Date.now();
-  const answer = (await allow('ai-site', 86_400, siteDaily())) ? await ask(c, turns, page) : null;
+  const started = Date.now(), question = turns.at(-1)!.content;
+  const ready = savedAnswer(role, question);
+  // the day is part of the key, so the count starts again at midnight in Cairo
+  const day = `ai-day:${uid}:${c.today}`;
+  if (!ready && !free && !(await allow(day, 90_000, PER_DAY))) return no('خلصت أسئلتك الـ3 النهارده، ومقدرش أساعدك في السؤال ده دلوقتي. كمّل بعد الساعة 12 بالليل. الأسئلة المعروفة عن احلقلي لسه بجاوب عليها.', 429);
+  const answer = !ready && (free || (await allow('ai-site', 86_400, siteDaily()))) ? await ask(c, turns, page) : null;
+  if (!ready && !answer && !free) await giveBack(day);   // the model did not answer: the question is not counted
   // no question, answer or account in the log
-  console.log('ai chat', role, answer?.engine ?? 'none', `${answer?.tokens ?? 0} tokens`, `${Date.now() - started} ms`, answer?.tools.join(',') || '-');
-  const reply = answer ?? (await withoutModel(c, turns.at(-1)!.content));
+  console.log('ai chat', role, answer?.engine ?? (ready ? 'saved' : 'none'), `${answer?.tokens ?? 0} tokens`, `${Date.now() - started} ms`, answer?.tools.join(',') || '-');
+  const reply = ready ?? answer ?? (await withoutModel(c, question));
   if (!reply) return no(BUSY, 503);
   const { reply: text, cards, links, actions, followups } = reply;
-  if (preview) return Response.json({ reply: text, cards, links, actions, followups } satisfies AiReply, { headers: { 'Cache-Control': 'no-store' } });
+  const mark = ready ? { saved: true as const } : {};
+  if (preview) return Response.json({ reply: text, cards, links, actions, followups, ...mark } satisfies AiReply, { headers: { 'Cache-Control': 'no-store' } });
   // saved without the phone numbers and cards we strip, and without the button that changes data: an old chat must not offer it again
   const from = typeof body.chat === 'string' && UUID.test(body.chat) ? body.chat : null;
-  const saved = await db.rpc('ai_chat_save', { p_chat: from, p_role: role, p_shop: shop?.id ?? null, p_question: redact(turns.at(-1)!.content),
+  const saved = await db.rpc('ai_chat_save', { p_chat: from, p_role: role, p_shop: shop?.id ?? null, p_question: redact(question),
     p_answer: { reply: text, cards, links, actions: [], followups } satisfies AiReply });
   if (saved.error) console.error('ai chat not saved', saved.error.code);
-  return Response.json({ reply: text, cards, links, actions, followups, chat: (saved.data as string | null) ?? from } satisfies AiReply & { chat: string | null }, { headers: { 'Cache-Control': 'no-store' } });
+  return Response.json({ reply: text, cards, links, actions, followups, ...mark, chat: (saved.data as string | null) ?? from } satisfies AiReply & { chat: string | null }, { headers: { 'Cache-Control': 'no-store' } });
 }

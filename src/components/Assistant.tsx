@@ -79,6 +79,8 @@ function Chat({ role, shop, preview, talk, setTalk, onClose }: { role: AiRole; s
       });
       const j = (await r.json().catch(() => ({}))) as Partial<AiReply> & { error?: string; chat?: string | null };
       if (!r.ok || !j.reply) throw new Error(j.error || t('مقدرناش نكمل دلوقتي. جرّب تاني.'));
+      if (j.saved) await new Promise((done) => setTimeout(done, 900 + Math.random() * 900));   // a ready answer is instant: it takes a breath like the others
+      if (ctl.signal.aborted) return;
       setTalk({ id: j.chat ?? null, lines: [...next, { role: 'assistant', content: j.reply, more: j as AiReply }] });
     } catch (e) {
       if (ctl.signal.aborted) return;
@@ -115,7 +117,7 @@ function Chat({ role, shop, preview, talk, setTalk, onClose }: { role: AiRole; s
           <input className="input" value={draft} maxLength={600} dir="auto" onChange={(e) => setDraft(e.target.value)} placeholder={t('اكتب سؤالك...')} aria-label={t('اكتب سؤالك...')} />
           <button className="btn" disabled={busy || !draft.trim()}>{t('ابعت')}</button>
         </form>
-        <p className="muted ai-note">{t('الرد من موديل ذكاء اصطناعي خارجي وممكن يغلط. متكتبش كلمات سر أو أرقام كروت.')}</p>
+        <p className="muted ai-note">{t('بعض الردود جاهزة، والباقي من موديل ذكاء اصطناعي خارجي وممكن يغلط. متكتبش كلمات سر أو أرقام كروت.')}</p>
         </>}
       </section>
     </div>
