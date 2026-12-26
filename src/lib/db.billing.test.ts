@@ -11188,7 +11188,6 @@ const ANON_FUNCTIONS = [
   'is_anonymous()',
   'is_shop_owner(uuid)',
   'is_shop_staff(uuid)',
-  'join_qr(uuid,text,text,text)',
   'km_between(double precision,double precision,double precision,double precision)',
   'late(uuid)',
   'landing_proof()',
@@ -11206,13 +11205,9 @@ const ANON_FUNCTIONS = [
   'nearby_listings(double precision,double precision,double precision,integer)',
   'nearby_shops(double precision,double precision,double precision)',
   'nearby_shops_ranked(double precision,double precision,double precision)',
-  'pay(uuid,text,integer,integer,text[],text)',
   'pay_targets()',
-  'plan_cancel_trial(uuid)',
-  'plan_checkout(uuid,text,text,boolean,boolean,text)',
   'plan_feature_keys()',
   'plan_quote(text,text)',
-  'plan_set_auto_renew(uuid,boolean,boolean)',
   'plan_status(uuid)',
   'plans_public(uuid)',
   'platform_custom_permissions()',
@@ -11229,13 +11224,11 @@ const ANON_FUNCTIONS = [
   'shop_arrived(uuid)',
   'shop_barber_report(uuid,date,date)',
   'shop_barbers(uuid)',
-  'shop_billing(uuid)',
   'shop_book_window(uuid)',
   'shop_bookable(uuid)',
   'shop_breaks_get(uuid)',
   'shop_choose_tier(uuid,text)',
   'shop_close_ticket(uuid,text)',
-  'shop_confirm_payment(uuid,text,integer)',
   'shop_custom_get(uuid)',
   'shop_custom_permissions()',
   'shop_invite_open(text)',
@@ -11290,7 +11283,6 @@ const ANON_FUNCTIONS = [
   'shop_service_save(uuid,text,integer,boolean,text,text,integer)',
   'shop_set_auto_accept(uuid,boolean)',
   'shop_set_loyalty(uuid,boolean)',
-  'shop_set_pay(uuid,text,text,boolean)',
   'shop_set_photos(uuid,text[])',
   'shop_set_place(uuid,text)',
   'shop_slots(uuid,date,integer)',
@@ -15170,5 +15162,38 @@ describe('admin final review (Admin 4.0, 4.8ب)', () => {
     await db.query('update platform_expense_schedules set amount = 250 where id = $1', [id]);
     expect(await one(`select actor, (before ->> 'amount')::float as was, (after ->> 'amount')::float as now from platform_audit_log
       where target_table = 'platform_expense_schedules' and action = 'update' and target_id = $1`, [id])).toEqual({ actor: ADMIN, was: 100, now: 250 });
+  });
+});
+
+describe('retired functions (B-14, B-15, B-16)', () => {
+  it('the browser cannot call them', async () => {
+    for (const f of [
+      'pay(uuid,text,integer,integer,text[],text)',
+      'plan_cancel_trial(uuid)',
+      'plan_checkout(uuid,text,text,boolean,boolean,text)',
+      'plan_set_auto_renew(uuid,boolean,boolean)',
+      'shop_confirm_payment(uuid,text,integer)',
+      'shop_set_pay(uuid,text,text,boolean)',
+      'shop_billing(uuid)',
+      'join_qr(uuid,text,text,text)',
+    ]) for (const role of ['anon', 'authenticated']) {
+      expect(await one(`select has_function_privilege($1, $2, 'execute') as ok`, [role, f])).toEqual({ ok: false });
+    }
+  });
+
+  it('a renewal order that was closed does not stop the hourly run', async () => {
+    await db.query('begin');
+    try {
+      await db.query(`update invoices set status = 'void' where shop_id = $1 and status = 'pending'`, [shop]);
+      await db.query(`update subscriptions set status = 'active', plan = 'pro', cycle = 'month', next_plan_invoice = null, auto_renew = true,
+        renew_approved_at = now(), period_end = now() + interval '12 hours' where shop_id = $1`, [shop]);
+      const orders = async () => (await one<{ n: number }>(`select count(*)::int as n from invoices where shop_id = $1 and is_renewal`, [shop]))!.n;
+      const before = await orders();
+      await db.query('select billing_tick()');
+      expect(await orders()).toBe(before + 1);
+      await db.query(`update invoices set status = 'void' where shop_id = $1 and is_renewal`, [shop]);
+      await db.query('select billing_tick()');
+      expect(await orders()).toBe(before + 1);
+    } finally { await db.query('rollback'); }
   });
 });
