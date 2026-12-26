@@ -6,6 +6,9 @@ import 'server-only';
  */
 import crypto from 'node:crypto';
 
+/** push_claim hands unfinished rows out again after 50 seconds, so one push request must end well before that. */
+export const PUSH_TIMEOUT_MS = 10_000;
+
 type Account = { project_id: string; client_email: string; private_key: string };
 let token: { value: string; until: number } | null = null;
 
@@ -36,6 +39,7 @@ async function accessToken(a: Account) {
   const r = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${head}.${claim}.${sig}` }),
+    signal: AbortSignal.timeout(PUSH_TIMEOUT_MS),
   });
   const j = (await r.json()) as { access_token?: string; expires_in?: number };
   if (!j.access_token) throw new Error(`fcm auth: status ${r.status}`);
@@ -57,6 +61,7 @@ export async function fcmSend(device: string, m: { title: string; body: string; 
         data: { url: m.url },
         android: { priority: m.high ? 'HIGH' : 'NORMAL', ttl: '3600s', notification: { tag: m.tag, color: '#0B5BD3' } },
       } }),
+      signal: AbortSignal.timeout(PUSH_TIMEOUT_MS),
     });
     if (r.ok) return 'ok';
     if (r.status === 404) return 'gone';   // 404 UNREGISTERED: the app was removed or the token changed

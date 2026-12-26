@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * checkCode against a small in-memory stand-in for the otp_codes table. Each query yields to the event loop
@@ -21,6 +21,7 @@ class Query implements PromiseLike<{ data: unknown; error: null }> {
   insert(r: Row) { this.op = 'insert'; this.patch = r; return this; }
   update(p: Row) { this.op = 'update'; this.patch = p; return this; }
   eq(c: string, v: unknown) { this.filters.push((r) => r[c] === v); return this; }
+  in(c: string, v: unknown[]) { this.filters.push((r) => v.includes(r[c])); return this; }
   is(c: string, v: unknown) { this.filters.push((r) => (r[c] ?? null) === v); return this; }
   gte(c: string, v: string) { this.filters.push((r) => String(r[c]) >= v); return this; }
   order(c: string) { this.desc.push(c); return this; }
@@ -62,7 +63,7 @@ vi.mock('@supabase/supabase-js', () => ({
 
 const { checkCode, issueCode, CHECKS_PER_15_MIN, TRIES_PER_DAY, TRIES_PER_PHONE_DAY, otpCountryOk, otpGlobalDaily } = await import('./otp');
 const IP = '203.0.113.1';
-const { checkMailCode } = await import('./mail');
+const { checkMailCode, issueMailCode } = await import('./mail');
 
 
 const PHONE = '+201000000001';
@@ -230,5 +231,33 @@ describe('who gets paid codes (refactor PR 6)', () => {
     process.env.OTP_COUNTRIES = '20,966';
     expect(otpCountryOk('+966500000000')).toBe(true);
     delete process.env.OTP_COUNTRIES;
+  });
+});
+
+describe('codes asked for at the same moment', () => {
+  const sent = vi.fn(async () => new Response('{}', { status: 200 }));
+  beforeEach(() => {
+    sent.mockClear();
+    vi.stubGlobal('fetch', sent);
+    for (const [k, v] of Object.entries({ PHONE_CHECK: 'beon', BEON_API_KEY: 'test', BEON_CHANNEL_ID: '1', RESEND_API_KEY: 'test' })) vi.stubEnv(k, v);
+  });
+  afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+  const burst = <T,>(k: number, f: (i: number) => Promise<T>) => Promise.all(Array.from({ length: k }, (_, i) => f(i)));
+
+  it('one number gets one paid message, not one per request', async () => {
+    const answers = await burst(20, () => issueCode(PHONE, 'signup', IP));
+    expect(sent).toHaveBeenCalledTimes(1);
+    expect(answers.filter((a) => a.status === 429)).toHaveLength(19);
+  });
+
+  it('one address gets at most 8 messages in 15 minutes, over any numbers, and e-mails count too', async () => {
+    await burst(6, (i) => issueCode(`+20100000010${i}`, 'signup', IP));
+    await burst(20, (i) => issueMailCode(null, `person${i}@fixture.test`, 'email_signup', IP));
+    expect(sent).toHaveBeenCalledTimes(8);
+  });
+
+  it('one mailbox gets one e-mail', async () => {
+    await burst(20, (i) => issueMailCode(null, EMAIL, 'email_signup', `198.51.100.${i}`));
+    expect(sent).toHaveBeenCalledTimes(1);
   });
 });
