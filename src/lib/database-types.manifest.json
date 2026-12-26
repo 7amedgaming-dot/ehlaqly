@@ -346,7 +346,8 @@
     "20261225001355_platform_goals.sql": "f12f7d4eff57342c844fedc9c7ec9f9b525cbdbe",
     "20261225044053_platform_alerts.sql": "cc78cbedadc8f352011b1ed6d3123fc88c144602",
     "20261225211052_ai_daily_usage.sql": "1e61e560b72086cdc94078885bdaf4ed4d11204e",
-    "20261225211245_admin_audit_gaps.sql": "1517920095d611c2084dcacb1c3375f85abb861b"
+    "20261225211245_admin_audit_gaps.sql": "1517920095d611c2084dcacb1c3375f85abb861b",
+    "20261226091216_close_retired_payment_rpcs.sql": "f0741119f440176c033bc15e38ad5484581ae4ce"
   },
   "migration_count": 343
 }
