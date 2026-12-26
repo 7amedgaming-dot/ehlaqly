@@ -10048,6 +10048,10 @@ export type Database = {
         }
         Returns: Json
       }
+      request_fits: {
+        Args: { p_at: string; p_request: string; p_shop: string }
+        Returns: boolean
+      }
       request_shop_join: {
         Args: { p_code: string; p_name: string; p_phone: string }
         Returns: Json

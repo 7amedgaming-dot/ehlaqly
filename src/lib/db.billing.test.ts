@@ -15172,3 +15172,59 @@ describe('admin final review (Admin 4.0, 4.8ب)', () => {
       where target_table = 'platform_expense_schedules' and action = 'update' and target_id = $1`, [id])).toEqual({ actor: ADMIN, was: 100, now: 250 });
   });
 });
+
+describe('proposed times and the order of appointments (B-17, B-18, B-19)', () => {
+  const inRollback = async (run: () => Promise<void>) => { await db.query('begin'); try { await clearQueue(); await setUsed(0); await run(); } finally { await db.query('rollback'); } };
+  /** One working chair, and two free times three days ahead. */
+  const oneChair = async () => {
+    await db.query(`update chairs set status = 'off' where shop_id = $1 and id <> $2`, [shop, chair0]);
+    await db.query(`update tickets set status = 'cancelled' where shop_id = $1 and status = 'booked'`, [shop]);
+    await db.query(`select shop_set_auto_accept($1, false)`, [shop]);
+    const s = (await one<{ s: { at: string }[] }>(`select shop_slots($1, ((now() at time zone 'Africa/Cairo')::date + 3), 30) as s`, [shop]))!.s;
+    return [s[0].at, s[4].at];
+  };
+  const appointment = async (uid: string, at: string) => {
+    await as(uid);
+    const r = (await one<{ r: { request_id: string } }>(`select book($1, '[["hair"]]'::jsonb, p_at => $2::timestamptz) as r`, [shop, at]))!.r;
+    await as(OWNER);
+    return r.request_id;
+  };
+
+  it('the shop cannot propose a time that is already full', () => inRollback(async () => {
+    await as(OWNER);
+    const [x, y] = await oneChair();
+    await respond(await appointment(C1, x), true);
+    const waiting = await appointment(C2, y);
+    expect(await fails(`select shop_propose_time($1, $2)`, [waiting, x])).toMatch(/مش متاح/);
+  }));
+
+  it('a proposed time taken by somebody else cannot be accepted, and the request stays open', () => inRollback(async () => {
+    await as(OWNER);
+    const [x, y] = await oneChair();
+    const waiting = await appointment(C2, y);
+    await db.query(`select shop_propose_time($1, $2)`, [waiting, x]);
+    await respond(await appointment(C1, x), true);
+    await as(C2);
+    await db.query('savepoint answer');
+    expect(await fails(`select customer_answer_proposal($1, true)`, [waiting])).toMatch(/اتملى/);
+    await db.query('rollback to savepoint answer');
+    expect(await one(`select status, proposed_at is not null as proposed from tickets where group_id = $1`, [waiting])).toEqual({ status: 'requested', proposed: true });
+    expect(await one(`select count(*)::int as n from tickets where shop_id = $1 and status = 'booked' and scheduled_at = $2`, [shop, x])).toEqual({ n: 1 });
+  }));
+
+  it('appointments join the queue in the order of their times, ahead of walk-ins', () => inRollback(async () => {
+    await as(OWNER);
+    const [x, y] = await oneChair();
+    await db.query(`select shop_update($1, p_auto_advance => false)`, [shop]);
+    await respond(await appointment(C1, x), true);
+    await respond(await appointment(C2, y), true);
+    await respond((await request(C3, '[["hair"]]')).request_id, true);
+    const due = (uid: string, min: number) => db.query(`update tickets set scheduled_at = now() + make_interval(mins => $2) where customer_id = $1 and status = 'booked'`, [uid, min]);
+    await due(C1, 10); await due(C2, 40);
+    await db.query('select requests_tick()');
+    await due(C2, 14);
+    await db.query('select requests_tick()');
+    const order = async () => (await db.query<{ customer_id: string }>(`select customer_id from tickets where shop_id = $1 and status = 'queued' order by queue_pos`, [shop])).rows.map((r) => r.customer_id);
+    expect(await order()).toEqual([C1, C2, C3]);
+  }));
+});

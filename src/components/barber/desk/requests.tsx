@@ -102,7 +102,7 @@ function ProposeTime({ shopId, minutes, onPick, onCancel }: { shopId: string; mi
   const [slots, setSlots] = useState<{ at: string }[] | null>(null);
   useEffect(() => {
     setSlots(null);
-    void call<{ at: string }[]>('shop_slots', { p_shop: shopId, p_day: day, p_minutes: minutes }).then(setSlots).catch(() => setSlots([]));
+    void call<{ at: string; free: number }[]>('shop_slots', { p_shop: shopId, p_day: day, p_minutes: minutes }).then((x) => setSlots(x.filter((s) => s.free > 0))).catch(() => setSlots([]));
   }, [shopId, day, minutes]);
   return (
     <div className="grid gap-2">
