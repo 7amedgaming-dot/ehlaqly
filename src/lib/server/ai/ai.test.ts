@@ -97,6 +97,9 @@ describe('conversation', () => {
     expect(redact('كلم 01012345678 أو 010 1234 5678 أو ٠١٠١٢٣٤٥٦٧٨ أو a@b.com كارت 4111 1111 1111 1111')).not.toMatch(/1234|1111|@/);
     expect(redact('من 2026-12-01 2026-12-24 مبلغ 15000')).toBe('من 2026-12-01 2026-12-24 مبلغ 15000');
   });
+  it('takes the suggestions off whole when the model writes «الاقتراحات:»', () => {
+    expect(splitFollowups('أقل سعر 20 جنيه.\nالاقتراحات: كام محل قريب؟ | مين فاتح دلوقتي؟')).toEqual({ reply: 'أقل سعر 20 جنيه.', followups: ['كام محل قريب؟', 'مين فاتح دلوقتي؟'] });
+  });
   it('reads the suggested questions only from the last line', () => {
     expect(splitFollowups('رد\n**اقتراحات:** أ؟ | ب؟')).toEqual({ reply: 'رد', followups: ['أ؟', 'ب؟'] });
     expect(splitFollowups('**مهم:** رد\nاقتراحات: سؤال قصير | ب؟')).toEqual({ reply: 'مهم: رد', followups: ['ب؟'] });
