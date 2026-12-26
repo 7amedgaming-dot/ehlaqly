@@ -23,7 +23,7 @@ Read from production on 26 December (read only). The team's own test clicks are 
 
 - By button: register 48, install 34, book 14, open Google Play 10, demo 8, APK download 2, web app installed 2, marketing WhatsApp 1.
 - By place: hero 71, audience cards 17, Android 10, demo 8, shops 5, iPhone 4, download 2, marketing 1, menu 1.
-- Visits are counted for the whole site, and only since late on 23 December: 328 visits, 74% of them from Facebook; 63% Android browser, 28% iPhone, 6% the app, 3% computer. Two full days are too few for a conversion rate.
+- Visits are counted for the whole site, and only since late on 23 December: 356 visits by 328 visitors. Of the visitors, 74% came from Facebook; 63% used an Android browser, 28% iPhone, 6% the app, 3% computer. Two full days are too few for a conversion rate.
 
 Page speed of real landing visits, share rated «good» (Google asks for 75%):
 
