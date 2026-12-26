@@ -36,6 +36,16 @@ describe('offline quick sales (decision 24)', () => {
     expect(s.m.size).toBe(1);   // only the review list is left
   });
 
+  it('a refusal without a code (most of pos_sell) does not hold back the sales after it', async () => {
+    const s = mem();
+    for (const k of ['k-00000001', 'k-00000002']) queueSale(s, 'u1', 'shop', sale(k));
+    const r = await flushSales(s, 'u1', 'shop', async (a) => {
+      if (a.p_key === 'k-00000001') throw toAppError({ message: 'الآجل مقفول في المحل. صاحب المحل يفتحه من «الحسابات».', code: 'P0001' });
+    }, isRefusal);
+    expect(r).toMatchObject({ sent: 1, left: 0 });
+    expect(salesToReview(s, 'u1', 'shop').map((x) => x.sale.key)).toEqual(['k-00000001']);
+  });
+
   it('tells a lost connection from a refusal', () => {
     expect(isOffline(new TypeError('Failed to fetch'), true)).toBe(true);
     expect(isOffline(new Error('مش مسموح.'), true)).toBe(false);

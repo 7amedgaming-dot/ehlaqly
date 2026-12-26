@@ -4,6 +4,7 @@ One row per finding. Status: 🔴 open · 🟡 open, low impact · ✅ fixed (wi
 
 | ID | Found | Area | Finding | Impact | Status / next step |
 | --- | --- | --- | --- | --- | --- |
+| B-13 | 2026-12-26 | Cashier, offline sales | A quick sale saved offline that the database refuses without a code (credit is closed in the shop, or the worker was removed) was treated as a lost connection: it stayed first in the queue and stopped every sale behind it, with no message. | Sales made offline never reach the books | ✅ Fixed: any refusal by a business rule moves to «محتاج مراجعة» and the rest are sent. Test: `src/lib/offline-sales.test.ts`. |
 | B-10 | 2026-12-22 | Shop page, glass look | Open a shop on a phone (320 to 412 px). The floating bottom bar covered 13 px of «احجز دورك دلوقتي». | Harder to tap the main button | ✅ Fixed: the button and the save bar sit above the bar. Checked by `e2e/shop-gallery.spec.ts`. |
 | B-08 | 2026-12-20 | Customer startup | Open Explore or Bookings in a signed-in Pixel 7 fixture. Four identical my_bookings requests were recorded. | Redundant reads | ✅ Fixed in #659: one `my_bookings` request per screen open. |
 | B-07 | 2026-12-20 | Public pricing | Lighthouse showed the /barber prefix excluded /barbers. The skip link lacked a main target. | Search visibility and keyboard navigation | ✅ #648 adds a specific allow rule and focusable main. Both browser checks passed. |
