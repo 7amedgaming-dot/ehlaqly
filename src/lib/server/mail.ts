@@ -1,7 +1,7 @@
 import 'server-only';
 import { createHmac, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 import nodemailer from 'nodemailer';
-import { admin, allow, CHECKS_PER_15_MIN, devEcho, markUnsent, onHost, TRIES_PER_DAY, TRIES_PER_PHONE_DAY } from './otp';
+import { admin, allow, CHECKS_PER_15_MIN, devEcho, markUnsent, onHost, sendSlot, TRIES_PER_DAY, TRIES_PER_PHONE_DAY } from './otp';
 import { DB_DOWN } from './db-down';
 import { requestUser } from './accounts';
 
@@ -69,6 +69,7 @@ export async function issueMailCode(phone: string | null, email: string, purpose
   const { count: ipCount, error: ie } = await db.from('otp_codes').select('id', { count: 'exact', head: true }).eq('ip', ip).gte('created_at', since);
   if (ie) { console.error('mail code: rate-limit lookup failed'); return { error: DB_DOWN, status: 503 }; }
   if ((ipCount ?? 0) >= 8) return { error: 'محاولات كتير. استنى شوية وجرّب تاني.', status: 429 };
+  if (!(await sendSlot(phone ?? email, ip))) return { error: 'محاولات كتير. استنى شوية وجرّب تاني.', status: 429 };
 
   const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
   const id = randomUUID();

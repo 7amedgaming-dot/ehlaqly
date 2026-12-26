@@ -89,6 +89,13 @@ export async function markUnsent(id: string) {
   await admin().from('otp_codes').update({ failed_at: new Date().toISOString() }).eq('id', id);
 }
 
+/**
+ * The counts in issueCode / issueMailCode are read before the new code is saved, so requests sent at the same moment
+ * all pass them. This takes the same limits in one step: one message a minute per number or mailbox, 8 per address in 15 minutes.
+ */
+export const sendSlot = async (to: string, ip: string) =>
+  (await allow(`code-send:${to}`, 60, 1)) && (await allow(`code-send-ip:${ip}`, 900, 8));
+
 /** Creates and sends a code. Returns an Arabic error, or null (and the code itself in local dev echo). */
 export async function issueCode(phone: string, purpose: Purpose, ip: string): Promise<{ error: string | null; status: number; devCode?: string }> {
   // paid messages: only the countries we serve (OTP_COUNTRIES, default Egypt), and a total per day for the whole site
@@ -105,6 +112,7 @@ export async function issueCode(phone: string, purpose: Purpose, ip: string): Pr
   const { count: ipCount, error: ie } = await db.from('otp_codes').select('id', { count: 'exact', head: true }).eq('ip', ip).gte('created_at', since);
   if (ie) { console.error('otp: rate-limit lookup failed'); return { error: DB_DOWN, status: 503 }; }
   if ((ipCount ?? 0) >= 8) return { error: 'محاولات كتير. استنى شوية وجرّب تاني.', status: 429 };
+  if (!(await sendSlot(phone, ip))) return { error: 'محاولات كتير. استنى شوية وجرّب تاني.', status: 429 };
 
   if (!(await allow('otp-global', 86400, otpGlobalDaily()))) {
     console.error('otp: the daily total of paid codes is reached');

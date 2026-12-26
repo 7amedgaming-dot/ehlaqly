@@ -3,7 +3,7 @@ import * as Sentry from '@sentry/nextjs';
 import webpush from 'web-push';
 import { logLine } from '@/lib/server/db-down';
 import { admin } from '@/lib/server/otp';
-import { fcmOn, fcmSend } from '@/lib/server/fcm';
+import { fcmOn, fcmSend, PUSH_TIMEOUT_MS } from '@/lib/server/fcm';
 import { SITE } from '@/lib/site';
 import { pushEndpointOk } from '@/lib/push-endpoint';
 import { flushSubscriptionPaymentEmails } from '@/lib/server/subscription-payment-mail';
@@ -93,7 +93,7 @@ async function flush() {
     },
     async sendWeb(sub, m, urgent) {
       await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-        JSON.stringify(m), { TTL: 3600, urgency: urgent ? 'high' : 'normal' });
+        JSON.stringify(m), { TTL: 3600, urgency: urgent ? 'high' : 'normal', timeout: PUSH_TIMEOUT_MS });
     },
     sendFcm: fcmSend,
     endpointOk: pushEndpointOk,
