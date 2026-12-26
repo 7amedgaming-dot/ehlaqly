@@ -97,6 +97,17 @@ describe('conversation', () => {
     expect(redact('كلم 01012345678 أو 010 1234 5678 أو ٠١٠١٢٣٤٥٦٧٨ أو a@b.com كارت 4111 1111 1111 1111')).not.toMatch(/1234|1111|@/);
     expect(redact('من 2026-12-01 2026-12-24 مبلغ 15000')).toBe('من 2026-12-01 2026-12-24 مبلغ 15000');
   });
+  it('sends the haircut words only with a question about hair, and keeps them for the next question', async () => {
+    const noted = async (role: Ctx['role'], ...asked: string[]) => {
+      const sent = models(says('رد'));
+      await ask(ctx(role), asked.flatMap((x, i) => [...(i ? [{ role: 'assistant' as const, content: 'رد' }] : []), ...q(x)]), '');
+      return sent[0].body.messages[0].content!.includes('متخترعش اسم قصّة');
+    };
+    for (const x of ['شعري خفيف من قدام ووشي مدور، أقول للحلاق يعمل إيه؟', 'إيه القصة اللي تليق عليا؟', 'عايز لو فيد', 'أظبط دقني إزاي؟', 'Which haircut suits a round face?']) expect(await noted('customer', x), x).toBe(true);
+    expect(await noted('customer', 'شعري خفيف', 'طب والجوانب؟')).toBe(true);
+    for (const x of ['مين فاتح دلوقتي؟', 'إيه أقل سعر قريب مني؟', 'الفيديو مش شغال', 'حجزي امتى؟']) expect(await noted('customer', x), x).toBe(false);
+    expect(await noted('admin', 'كام محل بيعمل قص شعر؟')).toBe(false);
+  });
   it('takes the suggestions off whole when the model writes «الاقتراحات:»', () => {
     expect(splitFollowups('أقل سعر 20 جنيه.\nالاقتراحات: كام محل قريب؟ | مين فاتح دلوقتي؟')).toEqual({ reply: 'أقل سعر 20 جنيه.', followups: ['كام محل قريب؟', 'مين فاتح دلوقتي؟'] });
   });
