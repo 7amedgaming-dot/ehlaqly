@@ -51,7 +51,7 @@ export function toAppError(e: { message?: string | null; hint?: string | null; c
   const msg = e?.message || '';
   const pg = e?.code && /^[0-9A-Z]{5}$/.test(e.code) ? e.code : null;
   const code = CODE.test(hint) ? hint as ErrorCode : null;
-  if (msg && !/[؀-ۿ]/.test(msg)) { const p = plain(msg); return new AppError(p.message, p.code, pg, code); }
+  if (msg && !/[؀-ۿ]/.test(msg)) { const p = plain(msg); return new AppError(p.message, p.code, code ? pg : null, code); }   // our rules speak Arabic: English without a code is not one
   return new AppError(arabicDigits(msg || 'حصلت مشكلة. جرّب تاني.'), code, pg, code);
 }
 
@@ -71,9 +71,9 @@ function plain(msg: string): AppError {
   return hit ? new AppError(hit[1], hit[2]) : new AppError('حصلت مشكلة. جرّب تاني، ولو فضلت كلّم الدعم.');
 }
 
-/** A database business rule refused the sale. Session failures can clear on the next sign-in. */
+/** A database business rule refused the sale, with a code or without one. Session failures can clear on the next sign-in. */
 export function isRefusal(e: unknown): boolean {
-  return e instanceof AppError && e.pg === 'P0001' && e.pgHint !== null
+  return e instanceof AppError && e.pg === 'P0001'
     && e.pgHint !== 'session_expired' && e.pgHint !== 'session_ended' && e.code !== 'session_expired';
 }
 
